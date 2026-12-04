@@ -159,6 +159,30 @@
  </div>
  </div>
 
+ <!-- Cold chain: a rider opts in before pharmacy orders that need it can be accepted -->
+ <div class="bg-white rounded-lg border border-gray-50 overflow-hidden">
+ <div class="p-4">
+ <div class="flex items-center justify-between gap-3">
+ <div class="min-w-0">
+ <p class="text-sm font-semibold text-gray-900">Cold bag</p>
+ <p class="text-sm text-gray-400 mt-0.5">Accept medicine that must stay cold (2–8°C)</p>
+ </div>
+ <button
+ @click="toggleColdChain"
+ :disabled="togglingColdChain"
+ :class="hasColdChainBag ? 'bg-[#FF5C1A]' : 'bg-gray-300'"
+ class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50"
+ >
+ <span :class="hasColdChainBag ? 'translate-x-6' : 'translate-x-1'" class="inline-block h-5 w-5 transform rounded-full bg-white border border-gray-25 transition-transform" />
+ </button>
+ </div>
+ <p class="mt-3 text-[11px] leading-relaxed text-gray-400">
+ Pharmacy orders carrying cold-chain medicine stay hidden until this is on. Only switch it on if you actually carry an
+ insulated bag.
+ </p>
+ </div>
+ </div>
+
  <!-- Security -->
  <div class="bg-white rounded-lg border border-gray-50 overflow-hidden">
  <div class="px-4 py-4 border-b border-gray-50">
@@ -266,6 +290,7 @@ const loadProfile = async () => {
  const res = await erranders_api.getProfile()
  if (res && (res as any).type !== 'ERROR' && res.data) {
  errandrProfile.value = res.data
+ hasColdChainBag.value = Boolean((res.data as any).hasColdChainBag)
  }
  
  // Pre-fill form
@@ -308,6 +333,23 @@ const cancelEdit = () => {
  form.lastName = user.value?.lastName || ''
  form.phone = (errandrProfile.value as any)?.phone || (user.value as any)?.phone || ''
  isEditing.value = false
+}
+
+const hasColdChainBag = ref(false)
+const togglingColdChain = ref(false)
+
+const toggleColdChain = async () => {
+  if (togglingColdChain.value) return
+  togglingColdChain.value = true
+  try {
+    const next = !hasColdChainBag.value
+    await erranders_api.setColdChain(next)
+    hasColdChainBag.value = next
+  } catch (e) {
+    console.error('Could not update cold bag setting:', e)
+  } finally {
+    togglingColdChain.value = false
+  }
 }
 
 const toggleAvailability = async () => {

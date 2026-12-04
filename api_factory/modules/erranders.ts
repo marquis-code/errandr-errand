@@ -17,6 +17,10 @@ export const erranders_api = {
     return GATEWAY_ENDPOINT_WITH_AUTH.put('/erranders/toggle-status');
   },
 
+  setColdChain: (hasColdChainBag: boolean) => {
+    return GATEWAY_ENDPOINT_WITH_AUTH.put('/erranders/cold-chain', { hasColdChainBag });
+  },
+
   // Alias for backwards compatibility (profile.vue, dashboard.ts use toggleOnline)
   toggleOnline: () => {
     return GATEWAY_ENDPOINT_WITH_AUTH.put('/erranders/toggle-status');

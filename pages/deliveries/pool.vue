@@ -112,6 +112,7 @@
             <span v-if="order.locationType === 'outside_campus'" class="chip">Off-campus</span>
             <span v-else-if="order.locationType === 'campus_environs'" class="chip">Environs</span>
             <span v-if="order.isAutopilot" class="chip">Autopilot</span>
+            <span v-if="order.requiresColdChain" class="chip cold">Cold chain</span>
           </div>
 
           <div class="card-actions">
@@ -1392,6 +1393,11 @@ useHead({
 .chip.accent {
   background: #f5f3ff;
   color: #6d28d9;
+}
+
+.chip.cold {
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 
 .card-actions {
