@@ -181,6 +181,47 @@
     </div>
   </div>
 
+ <!-- Hosted store: the shop is not onboarded, so the ninja pays it from released platform funds. -->
+ <div v-if="order.platformBuys" class="mb-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+  <div class="flex items-start justify-between gap-3">
+   <div class="min-w-0">
+    <p class="text-[13px] font-extrabold text-gray-900">Pay the shop</p>
+    <p class="mt-0.5 text-[11px] leading-snug text-gray-600">
+     This store is not on Erranders. The platform holds the money and releases it to your wallet so you can transfer it at the counter.
+    </p>
+   </div>
+   <span class="shrink-0 rounded-lg bg-white px-2 py-1 text-[12px] font-black text-amber-800">
+    ₦{{ Number(order.storeCostReserve || order.subtotal || 0).toLocaleString() }}
+   </span>
+  </div>
+
+  <template v-if="order.storeTransfer?.releasedAt">
+   <div class="mt-3 rounded-xl bg-white p-3 text-[11.5px]">
+    <p class="font-bold text-gray-900">Released to you</p>
+    <p class="mt-0.5 text-gray-600">Pay {{ order.storeTransfer.accountName }}</p>
+    <p class="text-gray-600">{{ order.storeTransfer.bankName }} · {{ order.storeTransfer.accountNumber }}</p>
+    <p class="mt-1 font-black text-emerald-700">₦{{ Number(order.storeTransfer.amount || 0).toLocaleString() }}</p>
+   </div>
+  </template>
+
+  <template v-else>
+   <div class="mt-3 space-y-2">
+    <input v-model="storeBank" placeholder="Bank (e.g. GTBank)" class="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-[12px] font-semibold outline-none focus:border-amber-400" />
+    <div class="grid grid-cols-2 gap-2">
+     <input v-model="storeAccountNumber" inputmode="numeric" placeholder="Account number" class="rounded-lg border border-amber-200 bg-white px-3 py-2 text-[12px] font-semibold outline-none focus:border-amber-400" />
+     <input v-model="storeAccountName" placeholder="Account name" class="rounded-lg border border-amber-200 bg-white px-3 py-2 text-[12px] font-semibold outline-none focus:border-amber-400" />
+    </div>
+    <button
+     type="button"
+     class="w-full rounded-lg bg-[#12300F] py-2.5 text-[12px] font-bold text-white disabled:opacity-50"
+     :disabled="requestingStoreFunds || !storeBank || storeAccountNumber.replace(/\s/g, '').length < 8 || !storeAccountName"
+     @click="requestStoreFunds"
+    >{{ requestingStoreFunds ? 'Releasing…' : 'Request funds for this shop' }}</button>
+    <p class="text-[10px] text-amber-800">Enter the account the shop wants the transfer sent to.</p>
+   </div>
+  </template>
+ </div>
+
  <div v-else class="space-y-3">
   <!-- Packs Rendering -->
   <template v-if="order.packs && order.packs.length > 0">
@@ -1006,6 +1047,31 @@ definePageMeta({
 })
 
 const order = ref<any>(null);
+
+/* Hosted-store funds: the ninja states where the shop wants the money, then the platform releases it. */
+const storeBank = ref('');
+const storeAccountNumber = ref('');
+const storeAccountName = ref('');
+const requestingStoreFunds = ref(false);
+const toast = useCustomToast();
+
+const requestStoreFunds = async () => {
+  if (!order.value?._id || requestingStoreFunds.value) return;
+  requestingStoreFunds.value = true;
+  try {
+    const res = await api.post(`/orders/${order.value._id}/store-funds`, {
+      bankName: storeBank.value.trim(),
+      accountNumber: storeAccountNumber.value.replace(/\s/g, ''),
+      accountName: storeAccountName.value.trim(),
+    });
+    order.value.storeTransfer = res?.data?.account || order.value.storeTransfer;
+    toast.showToast({ title: 'Funds released', message: `₦${Number(res?.data?.amount || 0).toLocaleString()} is in your wallet.`, toastType: 'success' } as any);
+  } catch (e: any) {
+    toast.showToast({ title: 'Could not release funds', message: e?.response?.data?.message || 'Try again', toastType: 'error' } as any);
+  } finally {
+    requestingStoreFunds.value = false;
+  }
+};
 const loadingOrder = ref(true);
 const orderError = ref('');
 
