@@ -142,6 +142,7 @@
  <section class="panel-card">
  <h3 class="panel-title">
  {{ order.type === 'custom_errand' ? 'Request details' : (order.packs?.length > 0 ? `What to collect · ${order.packs.length} packs` : `What to collect · ${order.items?.length || 0} items`) }}
+              <span v-if="order.selectedPack?.name && !order.packs?.length" class="ml-1 text-[10px] font-bold text-[#FF5C1A]">· {{ order.selectedPack.name }}</span>
  </h3>
  
  
@@ -184,7 +185,13 @@
   <!-- Packs Rendering -->
   <template v-if="order.packs && order.packs.length > 0">
     <div v-for="pack in order.packs" :key="pack.name" class="mb-6">
-      <h4 class="pack-name">{{ pack.name || 'Pack' }}</h4>
+      <div class="mb-1 flex items-center justify-between gap-2">
+        <h4 class="pack-name">{{ pack.name || 'Pack' }}</h4>
+        <!-- Packaging paid for: the rider has to know which container the store will hand over. -->
+        <span v-if="order.selectedPack?.name" class="rounded-md bg-[#FFF3ED] px-2 py-0.5 text-[10px] font-bold text-[#FF5C1A]">
+          {{ order.selectedPack.name }}
+        </span>
+      </div>
       <div class="space-y-3">
         <div v-for="item in pack.items" :key="item.name" class="item-row">
          <div class="flex items-start justify-between">
