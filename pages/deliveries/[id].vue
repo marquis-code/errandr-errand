@@ -222,6 +222,20 @@
     <p class="font-bold text-gray-900">Shop paid</p>
     <p class="mt-0.5 text-gray-600">{{ order.storeTransfer.accountName }} · {{ order.storeTransfer.bankName }}</p>
     <p class="font-black text-emerald-700">₦{{ Number(order.storeTransfer.amount || 0).toLocaleString() }}</p>
+
+    <div v-if="!order.hostedReceipt?.settledAt" class="mt-2 border-t border-gray-100 pt-2">
+     <p class="text-[11px] font-bold text-gray-900">What did the shop actually charge?</p>
+     <div class="mt-1.5 flex items-center gap-2">
+      <input v-model.number="receiptAmount" type="number" min="0" placeholder="Amount on receipt" class="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-[12px] font-semibold outline-none" />
+      <button class="rounded-lg bg-[#12300F] px-3 py-2 text-[11.5px] font-bold text-white disabled:opacity-50" :disabled="!receiptAmount || settlingReceipt" @click="settleReceipt">{{ settlingReceipt ? 'Settling…' : 'Settle' }}</button>
+     </div>
+     <p class="mt-1 text-[10px] text-gray-500">Less than reserved refunds the customer; more charges them the difference.</p>
+    </div>
+    <p v-else class="mt-2 border-t border-gray-100 pt-2 text-[11px] font-bold" :class="order.hostedReceipt.delta < 0 ? 'text-emerald-700' : order.hostedReceipt.delta > 0 ? 'text-rose-700' : 'text-gray-700'">
+     Settled: shop charged ₦{{ Number(order.hostedReceipt.actualAmount).toLocaleString() }}
+     <span v-if="order.hostedReceipt.refunded">· ₦{{ Number(order.hostedReceipt.refunded).toLocaleString() }} refunded</span>
+     <span v-if="order.hostedReceipt.charged">· ₦{{ Number(order.hostedReceipt.charged).toLocaleString() }} charged</span>
+    </p>
    </div>
   </div>
  </div>
@@ -1059,6 +1073,19 @@ const storeBankCode = ref('');
 const storeAccountNumber = ref('');
 const storeAccountName = ref('');
 const payingStore = ref(false);
+const receiptAmount = ref<number | null>(null);
+const settlingReceipt = ref(false);
+
+const settleReceipt = async () => {
+  if (!order.value?._id || !receiptAmount.value || settlingReceipt.value) return;
+  settlingReceipt.value = true;
+  try {
+    const res = await api.post(`/orders/${order.value._id}/store-receipt`, { actualAmount: receiptAmount.value });
+    order.value.hostedReceipt = { ...res?.data, settledAt: new Date().toISOString() };
+  } catch (e: any) {
+    toast.showToast({ title: 'Could not settle', message: e?.response?.data?.message || 'Try again', toastType: 'error' } as any);
+  } finally { settlingReceipt.value = false; }
+};
 const toast = useCustomToast();
 
 const proposeFee = async () => {
