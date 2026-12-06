@@ -279,8 +279,8 @@
         <!-- Instant Toggle -->
         <label class="flex items-center justify-between p-3 bg-gray-50 border border-gray-25 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
           <div>
-            <span class="text-sm font-semibold text-gray-900">Instant Withdrawal</span>
-            <span class="text-[10px] text-gray-500 block">Max ₦5,000</span>
+            <span class="text-sm font-semibold text-gray-900">Instant withdrawal — 1% fee (min ₦50)</span>
+            <span class="text-[10px] text-gray-500 block">Max ₦5,000. Monthly settlement is free.</span>
           </div>
           <div class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" v-model="isInstant" class="sr-only peer" :disabled="withdrawAmount > 5000">
@@ -289,6 +289,18 @@
         </label>
         <p v-if="isInstant && withdrawAmount > 5000" class="text-[10px] text-red-500 font-medium text-center">Instant withdrawal is limited to ₦5,000</p>
         
+        <div v-if="withdrawAmount > 0" class="space-y-1 rounded-lg bg-gray-50 px-3 py-2.5 text-[12.5px]">
+          <div class="flex justify-between"><span class="text-gray-500">Withdrawing</span><span class="font-bold text-gray-900">₦{{ withdrawAmount.toLocaleString() }}</span></div>
+          <div class="flex justify-between">
+            <span class="text-gray-500">{{ isInstant ? 'Instant fee (1%, min ₦50)' : 'Settlement fee' }}</span>
+            <span class="font-bold text-gray-900">−₦{{ withdrawalFee.toLocaleString() }}</span>
+          </div>
+          <div class="flex justify-between border-t border-gray-200 pt-1">
+            <span class="font-bold text-gray-900">You receive</span>
+            <span class="font-black text-emerald-700">₦{{ withdrawalNet.toLocaleString() }}</span>
+          </div>
+        </div>
+
         <button @click="handleWithdraw" :disabled="withdrawAmount < minimumPayout || withdrawAmount > (balance || 0) || (isInstant && withdrawAmount > 5000)" class="w-full py-2.5 bg-[#FF5C1A] text-white rounded-lg font-semibold text-sm hover:bg-[#E54D12] disabled:opacity-30 transition-all">
           Confirm Withdrawal
         </button>
@@ -321,6 +333,13 @@ const showWithdrawDrawer = ref(false);
 const showBankDrawer = ref(false);
 const showStatementModal = ref(false);
 const withdrawAmount = ref(0);
+const withdrawalFee = computed(() => {
+  const value = Math.max(0, Number(withdrawAmount.value) || 0);
+  if (!value) return 0;
+  return isInstant.value ? Math.max(50, Math.round(value * 0.01)) : Math.round(value * 0.005);
+});
+const withdrawalNet = computed(() => Math.max(0, (Number(withdrawAmount.value) || 0) - withdrawalFee.value));
+
 const isInstant = ref(false);
 
 // Filters
