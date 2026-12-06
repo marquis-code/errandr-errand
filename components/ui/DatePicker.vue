@@ -63,7 +63,7 @@ const model = computed({
 <style>
 /* We override some default variables for a better fit */
 :root {
-  --dp-font-family: inherit;
+  --dp-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   --dp-border-radius: 8px;
   --dp-border-color: #E5E7EB;
   --dp-border-color-hover: #D1D5DB;

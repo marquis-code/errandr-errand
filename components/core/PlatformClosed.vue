@@ -68,7 +68,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  font-family: 'Roobert PRO', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background-color: #ffffff !important;
 }
 
