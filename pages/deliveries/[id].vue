@@ -2069,6 +2069,31 @@ const completeOrder = async () => {
  message: 'Order completed successfully!',
  toastType: 'success'
  });
+
+ /*
+  * Where the rider actually is at the door. This is evidence for support, not a charge: a
+  * drop-off far from the chosen campus point is flagged and reviewed.
+  */
+ if (typeof navigator !== 'undefined' && navigator.geolocation) {
+ navigator.geolocation.getCurrentPosition(
+ (position) => {
+ api.post(`/orders/${route.params.id}/location-check`, {
+ coordinates: { latitude: position.coords.latitude, longitude: position.coords.longitude },
+ }).then((res: any) => {
+ const data = res?.data || res;
+ if (data?.mismatch) {
+ showToast({
+ title: 'Drop-off recorded',
+ message: `This location is ${Math.round(Number(data.distanceMeters) || 0)}m from the chosen point. Support has been notified.`,
+ toastType: 'info'
+ });
+ }
+ }).catch(() => {});
+ },
+ () => {},
+ { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+ );
+ }
  } catch (e: any) { 
  showToast({
  title: 'Verification Failed',
