@@ -65,7 +65,7 @@
  <div class="flex items-start gap-3 md:gap-6 relative">
  <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center text-sm border border-amber-100/20 flex-shrink-0 group-hover:scale-105 transition-transform">🏪</div>
  <div class="min-w-0 pt-0.5 w-full">
- <p class="text-[10px] font-bold text-amber-600 tracking-wider mb-1 uppercase">{{ (order.interception?.status === 'accepted' && !isPrimaryErrander) ? 'Hand-off Location' : 'Pickup Location' }}</p>
+ <p class="text-[10px] font-bold text-amber-600 tracking-wider mb-1 uppercase">{{ (order.interception?.status === 'accepted' && !isPrimaryErrander) ? 'Hand-off Location' : (order.storeCount > 1 ? `Pickup · ${order.storeCount} stores` : 'Pickup Location') }}</p>
  <p class="text-sm font-bold text-gray-900 leading-tight mb-1 truncate">
  {{ (order.interception?.status === 'accepted' && !isPrimaryErrander) ? order.interception.point : (order.type === 'custom_errand' ? (order.customDetails?.pickupLocation || 'Custom Pickup') : order.vendor?.storeName) }}
  </p>
@@ -137,6 +137,15 @@
     </div>
   </div>
   </div>
+
+ <!-- Multi-store pickup list: one stop per counter before the single drop-off. -->
+ <OrderPickupList
+   v-if="order.stores && order.stores.length > 1"
+   :stores="order.stores"
+   :can-collect="canCollectStores"
+   class="mb-4"
+   @collect="collectStore"
+ />
 
  <!-- Order Items / Custom Description -->
  <section class="panel-card">
@@ -1258,6 +1267,36 @@ const isActiveErrander = computed(() => {
   }
   return isPrimaryErrander.value;
 });
+
+const canCollectStores = computed(() => {
+  if (!order.value) return false;
+  if (!isActiveErrander.value) return false;
+  return ['confirmed', 'preparing', 'ready_for_pickup'].includes(order.value.status);
+});
+
+const collectingStoreId = ref('');
+
+const collectStore = async (store: any) => {
+  if (!order.value?._id || !store?.vendorId || collectingStoreId.value) return;
+  collectingStoreId.value = store.vendorId;
+  try {
+    await api.post(`/orders/${order.value._id}/stores/${store.vendorId}/collect`);
+    await loadOrder(true);
+    showToast({
+      title: 'Store collected',
+      message: `${store.storeName || 'Store'} marked as collected.`,
+      toastType: 'success',
+    });
+  } catch (e: any) {
+    showToast({
+      title: 'Could not collect store',
+      message: e?.response?.data?.message || 'Please try again.',
+      toastType: 'error',
+    });
+  } finally {
+    collectingStoreId.value = '';
+  }
+};
 
 const canVerifyDelivery = computed(() => {
   if (!order.value) return false;

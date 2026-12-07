@@ -62,7 +62,7 @@
               <span class="kind-label">
                 <template v-if="order.type === 'custom_errand' && order.customDetails?.description?.includes('Barter Tx ID')">Declutter delivery</template>
                 <template v-else-if="order.type === 'custom_errand'">Custom errand</template>
-                <template v-else>{{ order.vendor?.storeName || 'Store order' }}</template>
+                <template v-else>{{ order.storeCount > 1 ? `${order.storeCount} stores` : (order.vendor?.storeName || 'Store order') }}</template>
               </span>
             </div>
             <p class="card-clock">{{ formatTime(order.createdAt) }}</p>
@@ -106,6 +106,7 @@
           <!-- Only the flags that change how the job is done -->
           <div class="card-chips">
             <span v-if="order.status === 'negotiating'" class="chip hot">Negotiating</span>
+            <span v-if="order.storeCount > 1" class="chip">{{ order.storeCount }} stores</span>
             <span v-if="order.status === 'interception_pending'" class="chip accent">Hand-off</span>
             <span v-if="order.isGroupOrder" class="chip">Group order</span>
             <span v-if="order.isPooledErrand" class="chip">Pooled</span>
@@ -167,10 +168,11 @@
                   <div>
                     <h3 class="text-sm font-medium text-gray-900 mb-1 line-clamp-1">
                       <span v-if="order.type === 'custom_errand' && order.customDetails?.description?.includes('Barter Tx ID')">Barter P2P Delivery</span>
-                      <span v-else>{{ order.type === 'custom_errand' ? 'Custom Errand' : (order.vendor?.storeName || 'Store Order') }}</span>
+                      <span v-else>{{ order.type === 'custom_errand' ? 'Custom Errand' : (order.storeCount > 1 ? `${order.storeCount} stores` : (order.vendor?.storeName || 'Store Order')) }}</span>
                     </h3>
                     <div class="flex items-center gap-2 mb-1.5 flex-wrap">
                       <span class="text-[9px] font-medium  text-[#FF5C1A] uppercase bg-[#FF5C1A]/5 px-2 py-0.5 rounded">#{{ order.orderNumber?.slice(-8) }}</span>
+                      <span v-if="order.storeCount > 1" class="text-[9px] font-bold text-orange-700 uppercase bg-orange-50 px-2 py-0.5 rounded border border-orange-200">🏪 {{ order.storeCount }} STORES</span>
                       <span v-if="order.isGroupOrder" class="text-[9px] font-bold  text-emerald-700 uppercase bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">👥 GROUP ORDER</span>
                       <span v-if="order.isAutopilot" class="text-[9px] font-bold  text-blue-700 uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-200">🤖 AUTO-PILOT</span>
                       <span v-if="order.isPooledErrand" class="text-[9px] font-bold  text-teal-700 uppercase bg-teal-50 px-2 py-0.5 rounded border border-teal-200">🔄 POOLED ERRAND</span>
@@ -285,7 +287,7 @@
           <div>
             <h2 class="text-xl font-medium text-gray-900 leading-tight">
               <span v-if="selectedOrder.type === 'custom_errand' && selectedOrder.customDetails?.description?.includes('Barter Tx ID')">Barter P2P Delivery</span>
-              <span v-else>{{ selectedOrder.type === 'custom_errand' ? 'Custom Errand' : selectedOrder.vendor?.storeName }}</span>
+              <span v-else>{{ selectedOrder.type === 'custom_errand' ? 'Custom Errand' : (selectedOrder.storeCount > 1 ? `${selectedOrder.storeCount} stores` : selectedOrder.vendor?.storeName) }}</span>
             </h2>
             <div class="flex items-center gap-2 mt-1">
               <p class="text-[10px] font-bold text-gray-400 uppercase">#{{ selectedOrder.orderNumber }}</p>
@@ -337,6 +339,12 @@
             <span class="text-sm font-bold text-amber-700">{{ negotiationViewerCount }} rider{{ negotiationViewerCount === 1 ? '' : 's' }} viewing this request</span>
           </div>
         </div>
+
+        <!-- Multi-store pickup list -->
+        <OrderPickupList
+          v-if="selectedOrder.stores && selectedOrder.stores.length > 1"
+          :stores="selectedOrder.stores"
+        />
 
         <!-- Locations -->
         <div class="space-y-4">
