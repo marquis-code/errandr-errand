@@ -14,15 +14,15 @@
 
  <div v-else class="space-y-6">
  <!-- Avatar & Name -->
- <div class="bg-white rounded-lg border border-gray-50 p-4">
- <div class="flex items-center gap-5">
- <div class="w-20 h-20 rounded-lg bg-[#FF5C1A] text-white flex items-center justify-center font-bold text-2xl border border-gray-25 shadow-[#FF5C1A]/20 flex-shrink-0">
+ <div class="bg-white rounded-lg border border-gray-50 p-3.5">
+ <div class="flex items-center gap-3.5">
+ <div class="w-14 h-14 rounded-full bg-[#FF5C1A] text-white flex items-center justify-center font-bold text-lg border border-gray-25 shadow-[#FF5C1A]/20 flex-shrink-0">
  {{ userInitials }}
  </div>
  <div class="flex-1 min-w-0">
- <h2 class="text-xl font-bold text-gray-900 tracking-tight">{{ userDisplayName }}</h2>
- <p class="text-sm text-gray-400 truncate">{{ user?.email }}</p>
- <div class="flex items-center gap-2 mt-2">
+ <h2 class="text-lg font-bold text-gray-900 tracking-tight">{{ userDisplayName }}</h2>
+ <p class="text-[13px] text-gray-400 truncate">{{ user?.email }}</p>
+ <div class="flex items-center gap-2 mt-1.5">
  <span v-if="errandrProfile?.isVerified" class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">Verified Rider</span>
  <span v-if="errandrProfile?.rating >= 4.5" class="text-[10px] font-semibold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-100">⭐ Top Rated</span>
  <span v-if="isOnline" class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">🟢 Online</span>
@@ -189,7 +189,7 @@
  <h3 class="text-base font-bold text-gray-900">Security</h3>
  </div>
  <div class="p-4 space-y-4">
- <button class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all group">
+ <button type="button" @click="openPassword" class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all group">
  <span class="flex items-center gap-3">
  <span class="text-base">🔒</span>
  Change Password
@@ -200,6 +200,34 @@
  </div>
  </div>
  </div>
+
+ <!-- Change password: current + new, settled against /auth/change-password -->
+ <Teleport to="body">
+   <div v-if="passwordOpen" class="pwd-overlay" @click.self="closePassword">
+     <div class="pwd-card" role="dialog" aria-modal="true" aria-labelledby="pwd-title">
+       <h3 id="pwd-title" class="keep-type">Change password</h3>
+       <p class="pwd-sub">At least 8 characters, and different from your current one.</p>
+
+       <label for="pwd-current">Current password</label>
+       <input id="pwd-current" v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" />
+
+       <label for="pwd-new">New password</label>
+       <input id="pwd-new" v-model="passwordForm.newPassword" type="password" autocomplete="new-password" />
+
+       <label for="pwd-confirm">Confirm new password</label>
+       <input id="pwd-confirm" v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" @keyup.enter="submitPassword" />
+
+       <p v-if="passwordError" class="pwd-error">{{ passwordError }}</p>
+
+       <div class="pwd-actions">
+         <button type="button" :disabled="changingPassword" @click="closePassword">Cancel</button>
+         <button type="button" :disabled="changingPassword" @click="submitPassword">
+           {{ changingPassword ? 'Updating…' : 'Update password' }}
+         </button>
+       </div>
+     </div>
+   </div>
+ </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -210,12 +238,15 @@ import { useUser } from '@/composables/modules/auth/user'
 import { erranders_api } from '@/api_factory/modules/erranders'
 import { institutions_api, institutionRefFrom, type Institution } from '@/api_factory/modules/institutions'
 import { GATEWAY_ENDPOINT_WITH_AUTH as api } from '@/api_factory/axios.config'
+import { auth_api } from '@/api_factory/modules/auth'
+import { useCustomToast } from '@/composables/core/useCustomToast'
 
 definePageMeta({
  layout: 'errander'
 })
 
 const { user } = useUser()
+const { showToast } = useCustomToast()
 const loading = ref(true)
 const isEditing = ref(false)
 const saving = ref(false)
@@ -366,6 +397,57 @@ const toggleAvailability = async () => {
  }
 }
 
+// ── Change password ────────────────────────────────────────────────
+const passwordOpen = ref(false)
+const changingPassword = ref(false)
+const passwordError = ref('')
+const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
+
+const openPassword = () => {
+  passwordForm.currentPassword = ''
+  passwordForm.newPassword = ''
+  passwordForm.confirmPassword = ''
+  passwordError.value = ''
+  passwordOpen.value = true
+}
+
+const closePassword = () => {
+  if (!changingPassword.value) passwordOpen.value = false
+}
+
+const submitPassword = async () => {
+  if (changingPassword.value) return
+  const { currentPassword, newPassword, confirmPassword } = passwordForm
+
+  if (!currentPassword) {
+    passwordError.value = 'Enter your current password.'
+    return
+  }
+  if (newPassword.length < 8) {
+    passwordError.value = 'The new password must be at least 8 characters.'
+    return
+  }
+  if (newPassword !== confirmPassword) {
+    passwordError.value = 'The two new passwords do not match.'
+    return
+  }
+
+  changingPassword.value = true
+  passwordError.value = ''
+  try {
+    await auth_api.changePassword({ currentPassword, newPassword })
+    passwordOpen.value = false
+    showToast({ title: 'Password updated', message: 'Your new password is in use.', toastType: 'success' })
+  } catch (e: any) {
+    const message = e?.response?.data?.message
+    passwordError.value = Array.isArray(message)
+      ? message[0]
+      : message || 'Could not change your password. Try again.'
+  } finally {
+    changingPassword.value = false
+  }
+}
+
 onMounted(loadProfile)
 onMounted(loadCampus)
 
@@ -388,5 +470,116 @@ useHead({ title: 'Profile - Errandr' })
   max-width: 1100px;
   margin: 0 auto;
   padding-bottom: 28px;
+}
+
+/*
+ * The bottom tabs are fixed; on a phone the last card (Security) sat behind them and could
+ * not be scrolled clear, especially with Safari's own toolbar showing. Reserve both.
+ */
+@media (max-width: 1023px) {
+  .profile-page {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Change password sheet */
+.pwd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.pwd-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+@media (min-width: 640px) {
+  .pwd-overlay { align-items: center; }
+}
+
+.pwd-card h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #14110d;
+  letter-spacing: -0.02em;
+}
+
+.pwd-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #9aa1ac;
+}
+
+.pwd-card label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9aa1ac;
+}
+
+.pwd-card input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #eef0f3;
+  background: #f8f9fb;
+  font-size: 15px;
+  color: #14110d;
+}
+
+.pwd-card input:focus {
+  outline: none;
+  border-color: rgba(255, 92, 26, 0.45);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 92, 26, 0.1);
+}
+
+.pwd-error {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.pwd-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.pwd-actions button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pwd-actions button:first-child {
+  background: #f4f5f7;
+  color: #4b5563;
+}
+
+.pwd-actions button:last-child {
+  background: #ff5c1a;
+  color: #fff;
+}
+
+.pwd-actions button:disabled {
+  opacity: 0.6;
 }
 </style>

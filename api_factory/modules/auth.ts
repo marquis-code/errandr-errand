@@ -33,6 +33,10 @@ export const auth_api = {
     return GATEWAY_ENDPOINT.post('/auth/reset-password', payload);
   },
 
+  changePassword: (payload: { currentPassword: string; newPassword: string }) => {
+    return GATEWAY_ENDPOINT_WITH_AUTH.post('/auth/change-password', payload);
+  },
+
   verifyResetOtp: (payload: { email: string; otp: string }) => {
     return GATEWAY_ENDPOINT.post('/auth/verify-reset-otp', payload);
   },
