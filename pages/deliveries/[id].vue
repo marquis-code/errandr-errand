@@ -481,12 +481,21 @@
   </div>
 
   <!-- P2P Payment Confirmation -->
-  <div v-if="order.status === 'awaiting_payment_confirmation'" class="bg-blue-50 border border-blue-200 rounded-lg p-4 md:p-5 flex flex-col items-center text-center mt-6">
+  <div v-if="order.status === 'awaiting_payment_confirmation' || (order.type === 'custom_errand' && order.status === 'awaiting_payment')" class="bg-blue-50 border border-blue-200 rounded-lg p-4 md:p-5 flex flex-col items-center text-center mt-6">
    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mb-3">
      <Check class="w-6 h-6" />
    </div>
-   <h3 class="text-blue-900 font-bold text-lg mb-1">Payment Sent by Student</h3>
-   <p class="text-blue-700 text-sm mb-4">The student has indicated they have transferred <strong>₦{{ order.total?.toLocaleString() }}</strong> to your bank account. Please check your banking app.</p>
+   <h3 class="text-blue-900 font-bold text-lg mb-1">
+     {{ order.status === 'awaiting_payment_confirmation' ? 'Payment Sent by Student' : 'Direct payment' }}
+   </h3>
+   <p class="text-blue-700 text-sm mb-4">
+     <template v-if="order.status === 'awaiting_payment_confirmation'">
+       The student has indicated they have transferred <strong>₦{{ order.total?.toLocaleString() }}</strong> to your bank account. Please check your banking app.
+     </template>
+     <template v-else>
+       If the student paid you directly, confirm you received <strong>₦{{ order.total?.toLocaleString() }}</strong> to start the errand.
+     </template>
+   </p>
    
    <div v-if="order.customDetails?.proofOfPayment" class="w-full mb-4 bg-white rounded-xl overflow-hidden border border-blue-100 p-2">
      <p class="text-sm font-bold text-blue-900 mb-2 text-left">Proof of Payment:</p>
@@ -2140,7 +2149,7 @@ const executeConfirmP2PPayment = async () => {
   
   confirmingPayment.value = true;
   try {
-    const res = await api.post<any>(`/orders/${route.params.id}/custom/p2p-confirm`);
+    const res = await api.post<any>(`/orders/${route.params.id}/custom/confirm-payment`);
     if (res && res.type === 'ERROR') {
       showToast({ title: 'Confirmation Failed', message: res.data?.message || 'Failed to confirm payment', toastType: 'error' });
       return;
