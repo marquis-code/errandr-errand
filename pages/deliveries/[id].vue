@@ -120,7 +120,22 @@
           </span>
           <span class="min-w-0 flex-1 truncate font-semibold text-gray-800">{{ stopVendorName(stop.vendorId) }}</span>
           <span class="shrink-0 truncate text-gray-500">{{ stop.locationLabel }}{{ stop.room ? ' · ' + stop.room : '' }}</span>
+          <span v-if="stop.deliveredAt" class="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-emerald-600">
+            <Check class="h-3 w-3" /> Done
+          </span>
+          <button
+            v-else-if="canConfirmStop"
+            type="button"
+            class="shrink-0 rounded-md bg-gray-900 px-2 py-1 text-[9px] font-bold text-white disabled:opacity-50"
+            :disabled="confirmingStop === stop.stopNumber"
+            @click.stop="confirmStop(stop)"
+          >
+            {{ confirmingStop === stop.stopNumber ? '…' : 'Confirm' }}
+          </button>
         </div>
+        <p v-if="order.deliveryStops.some((stop: any) => !stop.deliveredAt)" class="pt-1 text-[10px] font-semibold text-amber-700">
+          {{ order.deliveryStops.filter((stop: any) => stop.deliveredAt).length }} of {{ order.deliveryStops.length }} drop-offs confirmed
+        </p>
       </div>
       
       <!-- Student Contact Options -->
@@ -650,7 +665,11 @@
  </div>
 
  <!-- Premium Verification Interface -->
- <div v-if="canVerifyDelivery" class="bg-white rounded-xl md:rounded-lg p-4 md:p-5 space-y-4 md:space-y-6 relative overflow-hidden group border border-gray-100 shadow-sm mt-4">
+ <div v-if="canVerifyDelivery && !allStopsDelivered" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[11.5px] font-semibold leading-snug text-amber-900">
+  Confirm every drop-off before asking for the customer's PIN. {{ pendingStopCount }} stop{{ pendingStopCount === 1 ? '' : 's' }} still open.
+</div>
+
+ <div v-if="canVerifyDelivery && allStopsDelivered" class="bg-white rounded-xl md:rounded-lg p-4 md:p-5 space-y-4 md:space-y-6 relative overflow-hidden group border border-gray-100 shadow-sm mt-4">
  <div class="absolute -right-32 -top-32 w-64 h-64 bg-[#FF5C1A]/5 rounded-full blur-[80px] group-hover:scale-125 transition-transform duration-1000" />
  
  <div class="text-center space-y-2 relative z-10">
@@ -1318,6 +1337,74 @@ const collectStore = async (store: any) => {
     });
   } finally {
     collectingStoreId.value = '';
+  }
+};
+
+const confirmingStop = ref<number | null>(null);
+
+const allStopsDelivered = computed(() => {
+  const stops = order.value?.deliveryStops;
+  if (!order.value?.multiStop || !Array.isArray(stops) || stops.length < 2) return true;
+  return stops.every((stop: any) => Boolean(stop.deliveredAt));
+});
+
+const pendingStopCount = computed(() => {
+  const stops = order.value?.deliveryStops;
+  if (!Array.isArray(stops)) return 0;
+  return stops.filter((stop: any) => !stop.deliveredAt).length;
+});
+
+const canConfirmStop = computed(() => {
+  if (!order.value || !isActiveErrander.value) return false;
+  return ['picked_up', 'in_transit', 'interception_in_progress'].includes(order.value.status);
+});
+
+const confirmStop = async (stop: any) => {
+  if (!order.value || confirmingStop.value !== null) return;
+  confirmingStop.value = Number(stop.stopNumber);
+  try {
+    let coordinates: { latitude: number; longitude: number } | undefined;
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      coordinates = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) =>
+            resolve({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            }),
+          () => resolve(undefined),
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
+        );
+      });
+    }
+
+    const res = await api.post(
+      `/orders/${order.value._id}/stops/${stop.stopNumber}/deliver`,
+      { coordinates },
+    );
+    const data = res?.data || res;
+    if (data?.type === 'ERROR') {
+      showToast({
+        title: 'Could not confirm',
+        message: data?.data?.message || 'Try again.',
+        toastType: 'error',
+      });
+      return;
+    }
+    order.value = data;
+    showToast({
+      title: 'Drop-off confirmed',
+      message: `${stop.locationLabel}${stop.room ? ' · ' + stop.room : ''}`,
+      toastType: 'success',
+    });
+  } catch (e: any) {
+    showToast({
+      title: 'Could not confirm',
+      message: e?.response?.data?.message || e?.message || 'Try again.',
+      toastType: 'error',
+    });
+  } finally {
+    confirmingStop.value = null;
   }
 };
 
