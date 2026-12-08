@@ -107,6 +107,21 @@
       <p class="text-[10px] font-bold text-[#FF5C1A] tracking-wider mb-1 uppercase">Drop-off Point</p>
       <p class="text-sm font-bold text-gray-900 leading-tight mb-1 truncate">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</p>
       <p class="text-sm font-medium text-gray-500 line-clamp-2 mb-3">{{ order.deliveryAddress }} {{ order.type === 'custom_errand' ? `(${order.customDetails?.dropoffLocation})` : '' }}</p>
+
+      <div v-if="order.deliveryStops?.length > 1" class="mb-3 space-y-1.5 rounded-xl border border-gray-100 bg-gray-50/70 p-2.5">
+        <p class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Drop-offs ({{ order.deliveryStops.length }})</p>
+        <div
+          v-for="stop in order.deliveryStops"
+          :key="stop.vendorId + '-' + stop.stopNumber"
+          class="flex items-center gap-2 text-[11px]"
+        >
+          <span class="grid h-5 w-5 shrink-0 place-items-center rounded-md border border-gray-100 bg-white text-[9px] font-bold text-gray-500">
+            {{ stop.stopNumber }}
+          </span>
+          <span class="min-w-0 flex-1 truncate font-semibold text-gray-800">{{ stopVendorName(stop.vendorId) }}</span>
+          <span class="shrink-0 truncate text-gray-500">{{ stop.locationLabel }}{{ stop.room ? ' · ' + stop.room : '' }}</span>
+        </div>
+      </div>
       
       <!-- Student Contact Options -->
       <div class="flex flex-col gap-2 mt-2">
@@ -1074,6 +1089,14 @@ definePageMeta({
 })
 
 const order = ref<any>(null);
+
+const stopVendorName = (vendorId: string) => {
+  const list = order.value?.vendors || [];
+  const match = list.find(
+    (vendor: any) => String(vendor?.vendor?._id || vendor?.vendor || vendor?._id) === String(vendorId),
+  );
+  return match?.storeName || 'Store';
+};
 
 /* Hosted store: propose the fee, then pay the shop directly. */
 const proposedFee = ref<number | null>(null);
