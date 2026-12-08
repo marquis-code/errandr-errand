@@ -119,7 +119,7 @@
             {{ stop.stopNumber }}
           </span>
           <span class="min-w-0 flex-1 truncate font-semibold text-gray-800">{{ stopVendorName(stop.vendorId) }}</span>
-          <span class="shrink-0 truncate text-gray-500">{{ stop.locationLabel }}{{ stop.room ? ' · ' + stop.room : '' }}</span>
+          <span class="shrink-0 max-w-[45%] truncate text-gray-500">{{ stop.address || (stop.locationLabel + (stop.room ? ' · ' + stop.room : '')) }}</span>
           <span v-if="stop.deliveredAt" class="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-emerald-600">
             <Check class="h-3 w-3" /> Done
           </span>
