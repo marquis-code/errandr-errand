@@ -129,10 +129,10 @@
             <button
               type="button"
               class="btn-accept"
-              :disabled="acceptingId === order._id"
-              @click.stop="order.status === 'interception_pending' ? acceptInterception(order._id) : acceptOrder(order._id)"
+              :disabled="acceptingId === (order._id || order.orderId)"
+              @click.stop="order.status === 'interception_pending' ? acceptInterception(order._id || order.orderId) : acceptOrder(order._id || order.orderId)"
             >
-              <span v-if="acceptingId === order._id" class="btn-spin"></span>
+              <span v-if="acceptingId === (order._id || order.orderId)" class="btn-spin"></span>
               <span v-else>Accept</span>
             </button>
           </div>
@@ -259,11 +259,11 @@
                     Place Bid
                   </button>
                   <button 
-                    @click.stop="order.status === 'interception_pending' ? acceptInterception(order._id) : acceptOrder(order._id)"
-                    :disabled="acceptingId === order._id"
+                    @click.stop="order.status === 'interception_pending' ? acceptInterception(order._id || order.orderId) : acceptOrder(order._id || order.orderId)"
+                    :disabled="acceptingId === (order._id || order.orderId)"
                     class="px-4 py-2 bg-gray-900 text-white rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-parentPrimary hover:border border-gray-25 hover:shadow-parentPrimary/20 transition-all disabled:opacity-50 min-w-[90px]"
                   >
-                    <span v-if="acceptingId === order._id" class="w-3 h-3 border border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <span v-if="acceptingId === (order._id || order.orderId)" class="w-3 h-3 border border-white/30 border-t-white rounded-full animate-spin"></span>
                     <span v-else>Accept</span>
                   </button>
                 </div>
@@ -546,11 +546,11 @@
               </button>
 
               <button 
-                @click="selectedOrder.status === 'interception_pending' ? acceptInterception(selectedOrder._id) : acceptOrder(selectedOrder._id); isDrawerOpen = false"
-                :disabled="acceptingId === selectedOrder._id || biddingId === selectedOrder._id"
+                @click="selectedOrder.status === 'interception_pending' ? acceptInterception(selectedOrder._id || selectedOrder.orderId) : acceptOrder(selectedOrder._id || selectedOrder.orderId); isDrawerOpen = false"
+                :disabled="acceptingId === (selectedOrder._id || selectedOrder.orderId) || biddingId === (selectedOrder._id || selectedOrder.orderId)"
                 class="btn-accept-drawer flex-[2]"
               >
-                <Zap v-if="acceptingId !== selectedOrder._id" class="w-4 h-4 fill-current" />
+                <Zap v-if="acceptingId !== (selectedOrder._id || selectedOrder.orderId)" class="w-4 h-4 fill-current" />
                 <span v-else class="w-4 h-4 border border-white/30 border-t-white rounded-full animate-spin"></span>
                 {{ acceptingId === selectedOrder._id ? 'Accepting...' : 'Accept at ₦' + getOrderEarnings(selectedOrder).toLocaleString() }}
               </button>
@@ -894,17 +894,31 @@ watch(isDrawerOpen, (newVal) => {
   }
 })
 
+const resolveOrderId = (input: any): string => {
+  const raw = typeof input === 'string'
+    ? input
+    : (input?._id || input?.orderId || input?.id || '')
+  const trimmed = String(raw || '').trim()
+  return trimmed && trimmed !== 'undefined' && trimmed !== 'null' ? trimmed : ''
+}
+
 const acceptOrder = async (id: string) => {
-  acceptingId.value = id
+  const orderId = resolveOrderId(id)
+  if (!orderId) {
+    pushToast('Order Unavailable', 'Could not identify this order. Refreshing errands...', 'ERROR')
+    loadAvailableOrders()
+    return
+  }
+  acceptingId.value = orderId
   try {
-    const res = await api.put(`/orders/${id}/accept`)
+    const res = await api.put(`/orders/${orderId}/accept`)
     if (res && (res as any).type !== 'ERROR') {
       pushToast('🚀 Order Claimed!', 'Loading your delivery instructions...', 'SUCCESS')
       setTimeout(() => {
-        router.push(`/deliveries/${id}`)
+        router.push(`/deliveries/${orderId}`)
       }, 1000)
     } else {
-      availableOrders.value = availableOrders.value.filter(o => o._id !== id)
+      availableOrders.value = availableOrders.value.filter(o => o._id !== orderId)
       pushToast('Claim Error', (res as any)?.data?.message || 'This order was already accepted by another rider.', 'ERROR')
     }
   } catch (e: any) {
@@ -918,16 +932,22 @@ const acceptOrder = async (id: string) => {
 }
 
 const acceptInterception = async (id: string) => {
-  acceptingId.value = id;
+  const orderId = resolveOrderId(id)
+  if (!orderId) {
+    pushToast('Hand-off Unavailable', 'Could not identify this hand-off. Refreshing errands...', 'ERROR');
+    loadAvailableOrders();
+    return;
+  }
+  acceptingId.value = orderId;
   try {
-    const res = await api.post(`/orders/${id}/interception/accept`);
+    const res = await api.post(`/orders/${orderId}/interception/accept`);
     if (res && (res as any).type !== 'ERROR') {
       pushToast('🚀 Hand-off Accepted!', 'Loading delivery instructions...', 'SUCCESS');
       setTimeout(() => {
-        router.push(`/deliveries/${id}`);
+        router.push(`/deliveries/${orderId}`);
       }, 1000);
     } else {
-      availableOrders.value = availableOrders.value.filter(o => o._id !== id);
+      availableOrders.value = availableOrders.value.filter(o => o._id !== orderId);
       pushToast('Claim Error', (res as any)?.data?.message || 'This hand-off was already accepted by another rider.', 'ERROR');
     }
   } catch (e: any) {
@@ -1084,20 +1104,20 @@ const formatTime = (date: string) => {
 
 // Real-time handling
 const handleNewOrder = (payload: any) => {
+  if (!payload || ['ORDER_ACCEPTED', 'ORDER_REASSIGNED', 'ORDER_CANCELLED'].includes(payload.type)) return
   const orderData = payload.data || payload
+  const orderId = resolveOrderId(orderData) || resolveOrderId(payload)
   
-  // Guard against ghost orders (e.g. from misrouted ORDER_ACCEPTED payloads)
-  if (orderData?.type === 'ORDER_ACCEPTED') return
-  
-  if (!orderData || !orderData.orderId || !orderData.orderNumber) {
+  // Guard against ghost orders (e.g. from misrouted payloads without valid orderId)
+  if (!orderData || orderData?.type === 'ORDER_ACCEPTED' || !orderId || !orderData.orderNumber) {
     console.warn('handleNewOrder: Dropping malformed payload', payload)
     return
   }
 
-  const exists = availableOrders.value.some(o => o._id === orderData.orderId)
+  const exists = availableOrders.value.some(o => o._id === orderId)
   if (!exists) {
     const newOrder = {
-      _id: orderData.orderId,
+      _id: orderId,
       orderNumber: orderData.orderNumber,
       vendor: {
         storeName: orderData.vendorName,

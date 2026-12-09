@@ -71,7 +71,7 @@
             </div>
 
             <!-- Action buttons -->
-            <div v-if="notif.type === 'NEW_ORDER_AVAILABLE' && !notif.data?.accepted" class="flex gap-2 mt-3">
+            <div v-if="notif.type === 'NEW_ORDER_AVAILABLE' && !notif.data?.accepted && resolveOrderId(notif)" class="flex gap-2 mt-3">
               <button
                 @click.stop="acceptNotifOrder(notif)"
                 :disabled="notif.accepting"
@@ -142,33 +142,63 @@ const formatTime = (dateStr: string) => {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+const resolveOrderId = (notif: any): string | undefined => {
+  const data = notif?.data
+  const candidates = [
+    data?.orderId,
+    data?._id,
+    data?.id,
+    data?.order?._id,
+    data?.order?.id,
+    notif?.orderId,
+  ]
+  for (const c of candidates) {
+    if (c === undefined || c === null) continue
+    const s = String(c).trim()
+    if (s && s !== 'undefined' && s !== 'null') return s
+  }
+  return undefined
+}
+
 const handleNotifClick = (notif: any) => {
   if (!notif.read) {
     markAsRead(notif.id)
   }
-  if (notif.type === 'NEW_CHAT_MESSAGE' && notif.data?.orderId) {
-    navigateTo(`/deliveries/chats?orderId=${notif.data.orderId}`)
+  const orderId = resolveOrderId(notif)
+  if (notif.type === 'NEW_CHAT_MESSAGE' && orderId) {
+    navigateTo(`/deliveries/chats?orderId=${orderId}`)
     return
   }
-  if (notif.data?.orderId) {
-    navigateTo(`/deliveries/${notif.data.orderId}`)
+  if (orderId) {
+    navigateTo(`/deliveries/${orderId}`)
   }
 }
 
 const acceptNotifOrder = async (notif: any) => {
+  const orderId = resolveOrderId(notif)
+  if (!orderId) {
+    showToast({
+      title: 'Order unavailable',
+      message: 'Could not identify this order. Please check Available Errands.',
+      toastType: 'error',
+      duration: 4000,
+    })
+    return
+  }
   notif.accepting = true
   try {
-    const res = await api.put(`/orders/${notif.data?.orderId}/accept`)
+    const res = await api.put(`/orders/${orderId}/accept`)
     if (res && (res as any).type !== 'ERROR') {
       showToast({
         title: '🎉 Order Accepted!',
-        message: `You've accepted order #${notif.data?.orderNumber}. Head to the store for pickup!`,
+        message: `You've accepted order #${notif.data?.orderNumber || ''}. Head to the store for pickup!`,
         toastType: 'success',
         duration: 5000,
       })
+      if (!notif.data || typeof notif.data !== 'object') notif.data = {}
       notif.data.accepted = true
       markAsRead(notif.id)
-      navigateTo(`/deliveries/${notif.data?.orderId}`)
+      navigateTo(`/deliveries/${orderId}`)
     } else {
       showToast({
         title: 'Could not accept',

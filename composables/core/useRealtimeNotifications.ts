@@ -98,6 +98,24 @@ const playSyntheticBeep = () => {
  * 
  * Returns refs to the in-app toast queue for the InAppToast component.
  */
+const resolveValidOrderId = (obj: any): string | undefined => {
+  if (!obj) return undefined
+  const candidates = [
+    obj.orderId,
+    obj._id,
+    obj.id,
+    obj.order?._id,
+    obj.order?.id,
+    obj.order?.orderId,
+  ]
+  for (const c of candidates) {
+    if (c === undefined || c === null) continue
+    const s = String(c).trim()
+    if (s && s !== 'undefined' && s !== 'null') return s
+  }
+  return undefined
+}
+
 const toastQueue = ref<any[]>([])
 
 export const useRealtimeNotifications = () => {
@@ -139,13 +157,19 @@ export const useRealtimeNotifications = () => {
   }
 
   const handleNewOrder = (payload: any) => {
-    if (!payload || payload.type === 'ORDER_ACCEPTED') return
+    if (!payload || ['ORDER_ACCEPTED', 'ORDER_REASSIGNED', 'ORDER_CANCELLED'].includes(payload.type)) return
+    const orderData = payload.data && typeof payload.data === 'object' ? payload.data : payload
+    const orderId = resolveValidOrderId(orderData) || resolveValidOrderId(payload)
+    if (!orderId) {
+      console.warn('[useRealtimeNotifications] Dropping new-order event with missing orderId', payload)
+      return
+    }
     pushToast({
-      id: payload.id || `order_${Date.now()}`,
+      id: payload.id || `order_${orderId}_${Date.now()}`,
       title: payload.title || '🚀 New Order Available!',
-      body: payload.body || `Order from ${payload.vendorName || 'a store'}`,
+      body: payload.body || `Order from ${orderData?.vendorName || payload.vendorName || 'a store'}`,
       type: 'NEW_ORDER_AVAILABLE',
-      data: payload.data || payload,
+      data: { ...(typeof orderData === 'object' ? orderData : {}), orderId },
       createdAt: payload.createdAt || new Date().toISOString(),
     })
   }
@@ -162,10 +186,15 @@ export const useRealtimeNotifications = () => {
 
     if (!payload.title && !payload.body && !payload.message) return
 
+    const resolvedOrderId = resolveValidOrderId(payload.data) || resolveValidOrderId(payload)
+    const normalizedData = payload.data && typeof payload.data === 'object'
+      ? (resolvedOrderId && !payload.data.orderId ? { ...payload.data, orderId: resolvedOrderId } : payload.data)
+      : (resolvedOrderId ? { orderId: resolvedOrderId } : payload.data)
+
     // Aggressively push errander to details page if their bid was accepted
-    if (payload.type === 'ORDER_BID_ACCEPTED' && payload.data?.orderId) {
+    if (payload.type === 'ORDER_BID_ACCEPTED' && resolvedOrderId) {
       setTimeout(() => {
-        navigateTo(`/deliveries/${payload.data.orderId}`)
+        navigateTo(`/deliveries/${resolvedOrderId}`)
       }, 500)
     }
 
@@ -174,7 +203,7 @@ export const useRealtimeNotifications = () => {
       title: payload.title || 'Notification',
       body: payload.body || payload.message || 'You have a new update',
       type: payload.type || 'GENERAL',
-      data: payload.data,
+      data: normalizedData,
       createdAt: payload.createdAt || new Date().toISOString(),
     })
   }

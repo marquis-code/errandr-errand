@@ -58,7 +58,7 @@
             </div>
             
             <!-- Action buttons for new orders -->
-            <div v-if="toast.type === 'NEW_ORDER_AVAILABLE'" class="flex items-center gap-2 mt-3">
+            <div v-if="toast.type === 'NEW_ORDER_AVAILABLE' && resolveOrderId(toast)" class="flex items-center gap-2 mt-3">
               <button
                 @click="viewManifest(toast)"
                 class="flex-1 py-2.5 text-sm font-semibold text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
@@ -75,9 +75,9 @@
             </div>
             
             <!-- Action button for chat updates -->
-            <div v-else-if="toast.type === 'NEW_CHAT_MESSAGE' && toast.data?.orderId" class="mt-3">
+            <div v-else-if="toast.type === 'NEW_CHAT_MESSAGE' && resolveOrderId(toast)" class="mt-3">
               <NuxtLink
-                :to="`/deliveries/${toast.data.orderId}?openChat=${toast.data.senderId || 'true'}`"
+                :to="`/deliveries/${resolveOrderId(toast)}?openChat=${toast.data?.senderId || 'true'}`"
                 @click="dismissToast(toast.id)"
                 class="block w-full py-2 text-sm font-semibold text-center text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
               >
@@ -86,9 +86,9 @@
             </div>
             
             <!-- Action button for status updates -->
-            <div v-else-if="toast.data?.orderId" class="mt-3">
+            <div v-else-if="resolveOrderId(toast)" class="mt-3">
               <NuxtLink
-                :to="`/deliveries/${toast.data.orderId}`"
+                :to="`/deliveries/${resolveOrderId(toast)}`"
                 @click="dismissToast(toast.id)"
                 class="block w-full py-2 text-sm font-semibold text-center text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
               >
@@ -204,27 +204,63 @@ const resumeDismiss = (id: string) => {
   dismissTimers.set(id, timer)
 }
 
+const resolveOrderId = (toast: InAppToast): string | undefined => {
+  const data = toast?.data
+  const candidates = [
+    data?.orderId,
+    data?._id,
+    data?.id,
+    data?.order?._id,
+    data?.order?.id,
+    (toast as any)?.orderId,
+  ]
+  for (const c of candidates) {
+    if (c === undefined || c === null) continue
+    const s = String(c).trim()
+    if (s && s !== 'undefined' && s !== 'null') return s
+  }
+  return undefined
+}
+
 const viewManifest = (toast: InAppToast) => {
+  const orderId = resolveOrderId(toast)
+  if (!orderId) {
+    dismissToast(toast.id)
+    navigateTo('/deliveries/pool')
+    return
+  }
   emit('view', toast.data)
-  navigateTo(`/deliveries/pool?orderId=${toast.data?.orderId}`)
+  navigateTo(`/deliveries/pool?orderId=${orderId}`)
   dismissToast(toast.id)
 }
 
 const acceptOrder = async (toast: InAppToast) => {
+  const orderId = resolveOrderId(toast)
+  if (!orderId) {
+    showToast({
+      title: 'Order reference missing',
+      message: 'Opening Available Errands so you can claim it directly.',
+      toastType: 'error',
+      duration: 4000,
+    })
+    dismissToast(toast.id)
+    navigateTo('/deliveries/pool')
+    return
+  }
   toast.accepting = true
   try {
-    const res = await api.put(`/orders/${toast.data?.orderId}/accept`)
+    const res = await api.put(`/orders/${orderId}/accept`)
     if (res && (res as any).type !== 'ERROR') {
       showToast({
         title: '🎉 Order Accepted!',
-        message: `You've accepted order #${toast.data?.orderNumber}. Head to the store for pickup!`,
+        message: `You've accepted order #${toast.data?.orderNumber || ''}. Head to the store for pickup!`,
         toastType: 'success',
         duration: 5000,
       })
       dismissToast(toast.id)
       emit('accept', toast.data)
       // Navigate to the order details
-      navigateTo(`/deliveries/${toast.data?.orderId}`)
+      navigateTo(`/deliveries/${orderId}`)
     } else {
       showToast({
         title: 'Could not accept',

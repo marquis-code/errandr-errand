@@ -112,6 +112,10 @@ onBeforeUnmount(stopRinging);
 
 const accept = () => {
   stopRinging();
+  if (!orderId || orderId === 'undefined' || orderId === 'null') {
+    router.replace('/deliveries/pool');
+    return;
+  }
   router.push(`/deliveries/${orderId}`);
 };
 
