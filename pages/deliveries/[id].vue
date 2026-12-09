@@ -786,6 +786,10 @@
           <h3 class="done-title">Delivered</h3>
           <p class="done-amount">+₦{{ myEarnings?.toLocaleString() }}</p>
           <p class="done-note">Your 60% share of a hand-off delivery</p>
+          <div v-if="myTipAmount > 0" class="mt-3 inline-block rounded-xl bg-amber-400/20 border border-amber-300/40 px-4 py-2 text-amber-100">
+            <p class="text-sm font-bold">+ ₦{{ myTipAmount.toLocaleString() }} Customer Tip! 🙌</p>
+            <p v-if="order.tipMessage" class="text-xs italic text-amber-50/90 mt-1">"{{ order.tipMessage }}"</p>
+          </div>
         </div>
         <div class="max-w-xs mx-auto">
           <p class="done-note">Added to your wallet.</p>
@@ -2361,6 +2365,15 @@ let statusPollingInterval: any = null;
           title: '❌ Substitute Declined',
           message: 'The student declined the substitute. Item marked unavailable.',
           toastType: 'error'
+        });
+        loadOrder(true);
+      }
+
+      if (payload.type === 'NINJA_TIP_RECEIVED') {
+        showToast({
+          title: payload.title || 'You got a Tip! 🎉',
+          message: payload.body || 'A customer tipped you for great service!',
+          toastType: 'success'
         });
         loadOrder(true);
       }
