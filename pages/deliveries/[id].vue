@@ -43,6 +43,7 @@
      <div>
        <p class="track-label">You earn</p>
        <p class="track-payout">₦{{ myEarnings.toLocaleString() }}</p>
+       <p v-if="myTipAmount > 0" class="text-xs font-bold text-amber-600 mt-0.5">+ ₦{{ myTipAmount.toLocaleString() }} Customer Tip 🎉</p>
      </div>
      <p v-if="order.isGroupOrder || order.isPooledErrand || order.type === 'custom_errand'" class="track-kind">
        {{ order.type === 'custom_errand' ? (order.isBarter || order.customDetails?.description?.includes('[Barter Tx ID:') ? 'Declutter delivery' : 'Custom errand') : 'Store order' }}
@@ -814,6 +815,10 @@
  <p v-if="order.type !== 'custom_errand'" class="text-white/90 font-medium text-xl">+ ₦{{ myEarnings?.toLocaleString() }} Earned</p>
  <p v-if="isInterceptionOrder && order.type !== 'custom_errand'" class="text-emerald-200 text-sm font-bold mt-1">(Your {{ isActiveErrander ? '40%' : '60%' }} share — Hand-off split)</p>
  <p v-if="order.type === 'custom_errand'" class="text-white/90 font-medium text-xl">Custom Errand Delivered ✅</p>
+ <div v-if="myTipAmount > 0" class="mt-3 inline-block rounded-xl bg-amber-400/20 border border-amber-300/40 px-4 py-2 text-amber-100">
+   <p class="text-sm font-bold">+ ₦{{ myTipAmount.toLocaleString() }} Customer Tip! 🙌</p>
+   <p v-if="order.tipMessage" class="text-xs italic text-amber-50/90 mt-1">"{{ order.tipMessage }}"</p>
+ </div>
  </div>
  
  <div class="max-w-xs mx-auto">
@@ -1431,6 +1436,14 @@ const getOrderEarnings = (ord: any) => {
   }
   return total;
 };
+
+const myTipAmount = computed(() => {
+  const tip = Number(order.value?.tipAmount || 0);
+  if (tip <= 0) return 0;
+  const recipient = order.value?.tippedErranderId?._id || order.value?.tippedErranderId;
+  if (!recipient || !user.value?._id) return tip;
+  return String(recipient) === String(user.value._id) ? tip : 0;
+});
 
 const myEarnings = computed(() => {
   if (!order.value) return 0;
