@@ -638,6 +638,28 @@
     </div>
   </div>
 
+  <!-- Proof of purchase (when the vendor payout card is no longer shown) -->
+  <div
+    v-if="order.type === 'custom_errand' && !itemsPhotoUrl && order.itemCostDisbursementStatus !== 'pending'"
+    class="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-6"
+  >
+    <div class="flex items-start gap-3">
+      <span class="text-xl">📸</span>
+      <div class="flex-1">
+        <p class="text-sm font-bold text-amber-900">Proof of purchase required</p>
+        <p class="text-xs text-amber-800 mt-1">Photograph what you bought before marking this errand picked up.</p>
+        <button
+          @click="cameraTarget = 'items'; isCameraModalOpen = true"
+          :disabled="uploadingItemsPhoto"
+          class="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#FF5C1A] px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+        >
+          <Camera class="w-4 h-4" />
+          {{ uploadingItemsPhoto ? 'Uploading…' : 'Take proof photo' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
  <!-- Status Update Actions -->
  <div v-if="['confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'interception_in_progress'].includes(order.status)" class="space-y-4">
  <div v-if="order.status === 'confirmed' || order.status === 'preparing' || order.status === 'ready_for_pickup'" class="animate-bounce-subtle space-y-2">
@@ -1904,6 +1926,12 @@ const handleCapturedPhoto = async (file: File) => {
     if (!uploadedUrl || typeof uploadedUrl !== 'string') throw new Error('Upload failed — no valid URL returned');
 
     if (target === 'items') {
+      if (order.value?.type === 'custom_errand') {
+        const proof = await api.post<any>(`/orders/${order.value._id}/purchase-proof`, { url: uploadedUrl });
+        if (proof && proof.type === 'ERROR') {
+          throw new Error(proof.data?.message || 'Could not save proof of purchase.');
+        }
+      }
       itemsPhotoUrl.value = uploadedUrl;
     } else if (target === 'cancellation') {
       cancellationPhotoUrl.value = uploadedUrl;
@@ -2121,6 +2149,20 @@ Please confirm if the order is ready for pickup at ${o.vendor?.address || 'your 
 };
 
 const updateStatus = async (status: string) => {
+ if (
+   status === 'picked_up' &&
+   order.value?.type === 'custom_errand' &&
+   !itemsPhotoUrl.value
+ ) {
+   showToast({
+     title: 'Proof photo required',
+     message: 'Take a photo of the purchased items before marking this errand as picked up.',
+     toastType: 'info',
+   });
+   cameraTarget.value = 'items';
+   isCameraModalOpen.value = true;
+   return;
+ }
  updatingStatus.value = true;
  try {
  const res = await api.put<any>(`/orders/${route.params.id}/status`, { status });
@@ -2301,6 +2343,7 @@ const startLocation = () => {
         if (!background) order.value = null;
       } else {
         order.value = res.data;
+        if (order.value?.itemsPhoto) itemsPhotoUrl.value = order.value.itemsPhoto;
         if (order.value?.type === 'custom_errand' && order.value.customDetails?.estimatedItemCost && !vendorBankForm.value.amount) {
           vendorBankForm.value.amount = order.value.customDetails.estimatedItemCost;
         }
