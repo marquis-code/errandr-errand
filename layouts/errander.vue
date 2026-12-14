@@ -209,47 +209,52 @@
    </button>
  </nav>
 
- <!-- More: the rest, without a second navigation system -->
- <Transition name="sheet">
-   <div v-if="moreSheetOpen" class="sheet-wrap">
-     <div class="sheet-scrim" @click="moreSheetOpen = false" />
-     <div class="sheet">
-       <div class="sheet-grip" aria-hidden="true" />
+ <!-- Full-screen rider menu -->
+ <Transition name="mega-menu">
+   <div v-if="moreSheetOpen" class="mega-menu">
+     <div class="mega-orb mega-orb-a" aria-hidden="true" />
+     <div class="mega-orb mega-orb-b" aria-hidden="true" />
 
-       <NuxtLink to="/profile" class="sheet-row" @click="moreSheetOpen = false">
-         <span class="sheet-avatar">{{ userInitials }}</span>
-         <span class="sheet-text">
-           <span class="sheet-title">{{ userDisplayName }}</span>
-           <span class="sheet-sub">{{ user?.email }}</span>
-         </span>
+     <header class="mega-header">
+       <span class="mega-brand"><Bike class="h-5 w-5" /> ERRAND NINJA</span>
+       <button type="button" class="mega-close" aria-label="Close menu" @click="moreSheetOpen = false"><X class="h-5 w-5" /></button>
+     </header>
+
+     <div class="mega-identity">
+       <span class="mega-avatar">{{ userInitials }}</span>
+       <div><small>READY TO RIDE</small><h2>{{ userDisplayName }}</h2><p>{{ user?.email }}</p></div>
+     </div>
+
+     <button type="button" class="mega-campus" @click="moreSheetOpen = false; openPicker()">
+       <span class="mega-campus-icon"><MapPin class="h-5 w-5" /></span>
+       <span><small>DELIVERING AT</small><b>{{ currentCampusLabel }}</b></span>
+       <em>Switch <ChevronRight class="h-4 w-4" /></em>
+     </button>
+
+     <div class="mega-grid">
+       <NuxtLink to="/earnings" class="mega-card is-orange" @click="moreSheetOpen = false">
+         <span class="mega-card-icon"><Wallet class="h-5 w-5" /></span>
+         <b>Earnings</b><small>Balance, payouts & receipts</small>
+         <ChevronRight class="mega-arrow" />
        </NuxtLink>
-
-       <button type="button" class="sheet-row" @click="moreSheetOpen = false; openPicker()">
-         <MapPin class="w-[18px] h-[18px]" />
-         <span class="sheet-title">{{ currentCampusLabel }}</span>
-         <span class="sheet-action">Switch</span>
-       </button>
-
-       <NuxtLink to="/earnings" class="sheet-row" @click="moreSheetOpen = false">
-         <Wallet class="w-[18px] h-[18px]" />
-         <span class="sheet-title">Earnings</span>
+       <NuxtLink to="/notifications" class="mega-card" @click="moreSheetOpen = false">
+         <span class="mega-card-icon"><Bell class="h-5 w-5" /></span>
+         <b>Notifications</b><small>{{ unreadCount > 0 ? `${unreadCount} unread updates` : 'No new alerts' }}</small>
+         <span v-if="unreadCount > 0" class="mega-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
        </NuxtLink>
-
-       <NuxtLink to="/notifications" class="sheet-row" @click="moreSheetOpen = false">
-         <Bell class="w-[18px] h-[18px]" />
-         <span class="sheet-title">Notifications</span>
-         <span v-if="unreadCount > 0" class="sheet-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+       <NuxtLink to="/profile" class="mega-card" @click="moreSheetOpen = false">
+         <span class="mega-card-icon"><User class="h-5 w-5" /></span>
+         <b>My profile</b><small>Account & bank details</small>
        </NuxtLink>
-
-       <NuxtLink to="/profile" class="sheet-row" @click="moreSheetOpen = false">
-         <User class="w-[18px] h-[18px]" />
-         <span class="sheet-title">Profile</span>
+       <NuxtLink to="/deliveries" class="mega-card" @click="moreSheetOpen = false">
+         <span class="mega-card-icon"><Layers class="h-5 w-5" /></span>
+         <b>My deliveries</b><small>Active & completed runs</small>
        </NuxtLink>
+     </div>
 
-       <button type="button" class="sheet-row danger" @click="moreSheetOpen = false; handleLogoutClick()">
-         <LogOut class="w-[18px] h-[18px]" />
-         <span class="sheet-title">Log out</span>
-       </button>
+     <div class="mega-footer">
+       <p><span /> Erranders Rider Network</p>
+       <button type="button" @click="moreSheetOpen = false; handleLogoutClick()"><LogOut class="h-4 w-4" /> Log out</button>
      </div>
    </div>
  </Transition>
@@ -702,4 +707,48 @@ watch(() => route.path, () => showMobileMenu.value = false)
 .sheet-leave-to {
   opacity: 0;
 }
+
+
+/* ===== Full-screen rider menu ===== */
+.mega-menu { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow-y: auto; background: #0e0b09; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); color: #fff; }
+.mega-orb { position: fixed; border-radius: 999px; filter: blur(80px); pointer-events: none; }
+.mega-orb-a { width: 330px; height: 330px; right: -130px; top: -90px; background: rgba(242,106,46,.33); }
+.mega-orb-b { width: 260px; height: 260px; left: -120px; bottom: -70px; background: rgba(240,200,120,.12); }
+.mega-header { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+.mega-brand { display: inline-flex; align-items: center; gap: 7px; color: #f26a2e; font-size: 9px; font-weight: 900; letter-spacing: .15em; }
+.mega-close { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(255,255,255,.06); color: #fff; }
+.mega-identity { position: relative; z-index: 1; display: flex; align-items: center; gap: 13px; margin-top: 28px; }
+.mega-avatar { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 18px; background: #f26a2e; color: #15100c; font-size: 20px; font-weight: 900; box-shadow: 0 8px 24px rgba(242,106,46,.3); }
+.mega-identity small { color: #f26a2e; font-size: 7px; font-weight: 900; letter-spacing: .15em; }
+.mega-identity h2 { margin: 3px 0 0; font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -.05em; }
+.mega-identity p { margin: 4px 0 0; color: #9d9083; font-size: 9px; }
+.mega-campus { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 22px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; background: #1d1712; padding: 11px; color: #fff; text-align: left; }
+.mega-campus-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: #f26a2e; color: #15100c; }
+.mega-campus span:nth-child(2) { display: flex; flex-direction: column; }
+.mega-campus small { color: #9d9083; font-size: 6.5px; font-weight: 800; letter-spacing: .12em; }
+.mega-campus b { margin-top: 2px; font-size: 12px; }
+.mega-campus em { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: #f26a2e; font-size: 9px; font-style: normal; font-weight: 800; }
+.mega-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 17px; }
+.mega-card { position: relative; display: flex; flex-direction: column; min-height: 122px; border: 1px solid rgba(255,255,255,.13); border-radius: 13px; background: #1b1511; padding: 13px; color: #fff; text-decoration: none; overflow: hidden; animation: megaCardIn .38s cubic-bezier(.16,1,.3,1) both; }
+.mega-card:nth-child(2) { animation-delay: .04s; }
+.mega-card:nth-child(3) { animation-delay: .08s; }
+.mega-card:nth-child(4) { animation-delay: .12s; }
+.mega-card.is-orange { background: #f26a2e; border-color: #f26a2e; color: #15100c; grid-column: 1 / -1; min-height: 104px; }
+.mega-card-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(242,106,46,.14); color: #f26a2e; }
+.mega-card.is-orange .mega-card-icon { background: rgba(21,16,12,.12); color: #15100c; }
+.mega-card b { margin-top: 15px; font-size: 13px; font-weight: 900; letter-spacing: -.02em; }
+.mega-card small { max-width: 150px; margin-top: 3px; color: #9d9083; font-size: 8px; line-height: 1.35; }
+.mega-card.is-orange small { color: rgba(21,16,12,.65); }
+.mega-arrow { position: absolute; right: 12px; bottom: 12px; width: 14px; color: #f26a2e; }
+.mega-card.is-orange .mega-arrow { color: #15100c; }
+.mega-badge { position: absolute; top: 11px; right: 11px; display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 999px; background: #f26a2e; color: #15100c; font-size: 8px; font-weight: 900; }
+.mega-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 25px; color: #75695e; font-size: 8px; }
+.mega-footer p { display: flex; align-items: center; gap: 5px; margin: 0; }
+.mega-footer p span { width: 5px; height: 5px; border-radius: 999px; background: #35d06a; box-shadow: 0 0 0 3px rgba(53,208,106,.12); }
+.mega-footer button { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 8px; background: rgba(255,255,255,.06); padding: 9px 11px; color: #e5a28d; font: inherit; font-size: 8px; font-weight: 800; }
+@keyframes megaCardIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+.mega-menu-enter-active, .mega-menu-leave-active { transition: opacity .25s ease; }
+.mega-menu-enter-from, .mega-menu-leave-to { opacity: 0; }
+.mega-menu-enter-active .mega-identity, .mega-menu-enter-active .mega-campus { animation: megaCardIn .4s cubic-bezier(.16,1,.3,1) both; }
+.mega-menu-enter-active .mega-campus { animation-delay: .05s; }
 </style>
