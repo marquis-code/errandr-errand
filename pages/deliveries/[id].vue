@@ -58,6 +58,16 @@
    </div>
  </section>
 
+ <section v-if="order.type === 'custom_errand' && order.paymentStatus === 'paid'" class="payment-proof-card">
+   <div class="payment-proof-mark">✓</div>
+   <div>
+     <p>PAYMENT CONFIRMED · SHOW THIS TO THE STORE</p>
+     <h3>Customer has paid ₦{{ Number(order.total || 0).toLocaleString('en-NG') }}</h3>
+     <span>Item cost ₦{{ Number((order.customDetails?.estimatedItemCost || 0) + (order.customDetails?.itemCostBuffer || 0)).toLocaleString('en-NG') }} is funded. Reference {{ order.paymentReference || 'direct payment' }}.</span>
+   </div>
+   <button type="button" @click="receiptOpen = true">Open receipt <ArrowRight class="h-4 w-4" /></button>
+ </section>
+
  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 md:gap-10">
  <!-- Delivery Info & Content -->
  <div class="lg:col-span-3 space-y-4 md:space-y-6">
@@ -347,7 +357,9 @@
         </div>
       </div>
     </div>
-  </template>
+  
+ <PaymentReceipt v-model="receiptOpen" :order="order" />
+</template>
 
   <!-- Fallback Legacy Items Rendering -->
   <template v-else>
@@ -1135,11 +1147,12 @@ import StatusBadge from '@/components/ui/StatusBadge.vue';
 import UiModal from '@/components/ui/UiModal.vue';
 import UiCameraModal from '@/components/ui/CameraModal.vue';
 import OrderChat from '@/components/core/OrderChat.vue';
+import PaymentReceipt from '@/components/orders/PaymentReceipt.vue';
 import MapboxMap from '@/components/ui/MapboxMap.vue';
 import { useUser } from '@/composables/modules/auth/user';
 import { useCustomToast } from "@/composables/core/useCustomToast"
 import { Phone, MessageSquare, Loader2, Camera, X, Upload, Check, AlertCircle, ArrowRight, Bell } from 'lucide-vue-next';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
 const { user } = useUser();
 
@@ -1148,6 +1161,8 @@ definePageMeta({
 })
 
 const order = ref<any>(null);
+const receiptOpen = ref(false);
+const receiptAutoShown = ref(false);
 
 const stopVendorName = (vendorId: string) => {
   const list = order.value?.vendors || [];
@@ -2344,6 +2359,10 @@ const startLocation = () => {
       } else {
         order.value = res.data;
         if (order.value?.itemsPhoto) itemsPhotoUrl.value = order.value.itemsPhoto;
+        if (route.query.receipt === '1' && order.value?.type === 'custom_errand' && order.value?.paymentStatus === 'paid' && !receiptAutoShown.value) {
+          receiptAutoShown.value = true;
+          receiptOpen.value = true;
+        }
         if (order.value?.type === 'custom_errand' && order.value.customDetails?.estimatedItemCost && !vendorBankForm.value.amount) {
           vendorBankForm.value.amount = order.value.customDetails.estimatedItemCost;
         }
@@ -2359,16 +2378,34 @@ const startLocation = () => {
 
 let statusPollingInterval: any = null;
 
+watch(
+  () => order.value?.paymentStatus,
+  (next, previous) => {
+    if (
+      next === 'paid' &&
+      previous &&
+      previous !== 'paid' &&
+      order.value?.type === 'custom_errand' &&
+      !receiptAutoShown.value
+    ) {
+      receiptAutoShown.value = true;
+      receiptOpen.value = true;
+    }
+  },
+);
+
  onMounted(async () => {
   await loadOrder();
   loadBanks();
 
   // Robust fallback: Poll the order status every 5 seconds to ensure we don't get stuck on critical statuses
   statusPollingInterval = setInterval(() => {
-    if (order.value?.status && ['awaiting_payment', 'awaiting_payment_confirmation', 'interception_pending', 'in_progress', 'ready_for_pickup'].includes(order.value.status)) {
+    const status = order.value?.status;
+    const customAwaitingPayment = order.value?.type === 'custom_errand' && order.value?.paymentStatus !== 'paid';
+    if (customAwaitingPayment || (status && ['awaiting_payment', 'awaiting_payment_confirmation', 'interception_pending', 'in_progress', 'ready_for_pickup'].includes(status))) {
       loadOrder(true); // background fetch, no spinner
     }
-  }, 5000);
+  }, 2000);
 
   connect();
   emit('trackOrder', { orderId: route.params.id });
@@ -2818,4 +2855,14 @@ useHead({ title: computed(() => `Delivery #${order.value?.orderNumber || ''} - E
   font-weight: 650;
   color: #9aa1ac;
 }
+
+
+.payment-proof-card { display: flex; align-items: center; gap: 13px; border: 1px solid #b9e3c4; border-radius: 12px; background: #effaf1; padding: 13px 15px; color: #174d2a; }
+.payment-proof-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 999px; background: #2b9b5b; color: #fff; font-size: 15px; font-weight: 900; }
+.payment-proof-card > div:nth-child(2) { min-width: 0; }
+.payment-proof-card p { margin: 0 0 2px; color: #2b7f48; font-size: 7px; font-weight: 900; letter-spacing: .12em; }
+.payment-proof-card h3 { margin: 0; color: #174d2a; font-size: 13px; font-weight: 900; }
+.payment-proof-card span { display: block; margin-top: 2px; color: #527962; font-size: 9px; }
+.payment-proof-card button { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; border: 0; border-radius: 7px; background: #2b9b5b; padding: 9px 11px; color: #fff; font: inherit; font-size: 9px; font-weight: 800; cursor: pointer; }
+@media (max-width: 600px) { .payment-proof-card { align-items: flex-start; flex-wrap: wrap; } .payment-proof-card button { margin-left: 43px; } }
 </style>
