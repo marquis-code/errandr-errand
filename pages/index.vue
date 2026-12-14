@@ -78,7 +78,7 @@
           </div>
 
           <div class="ninja-hero-art" aria-label="Campus Ninja illustration">
-            <div class="ninja-blob"><img src="/img/hero_ninja_runner.jpg" alt="A Campus Errand Ninja delivering an order" /></div>
+            <div class="ninja-blob"><img src="/img/campus_ninja_delivery.jpg" alt="A Campus Errand Ninja delivering an order" /></div>
             <div class="ninja-credit"><div class="ninja-credit-head"><div><small>ERRANDERS</small><b>Credit alert</b></div><i>NOW</i></div><strong>+₦1,500</strong></div>
             <div class="ninja-daily"><strong>₦12k – ₦25k Daily</strong><span>Work Between Classes</span><b><CheckCircle2 /> Instant Bank Alert</b></div>
             <div class="ninja-active"><span /> <Bike class="h-4 w-4" /> Active Campus Ninja</div>
@@ -242,7 +242,7 @@ useHead({
 .ninja-checks svg { width: 14px; color: #3b9660; }
 .ninja-hero-art { position: relative; min-height: 490px; }
 .ninja-blob { position: absolute; inset: 10% 2% 4% 14%; overflow: hidden; border: 10px solid #f26a2e; border-radius: 42% 58% 48% 52% / 45% 38% 62% 55%; background: #f6eee3; transform: rotate(7deg); box-shadow: 0 24px 50px rgba(67,42,24,.18); }
-.ninja-blob img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; transform: rotate(-7deg) scale(1.16); }
+.ninja-blob img { width: 100%; height: 100%; object-fit: cover; object-position: 27% 27%; transform: rotate(-7deg) scale(1.04); }
 .ninja-blob::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(242,106,46,.02), rgba(31,19,10,.18)); pointer-events: none; }
 .ninja-credit { position: absolute; top: 7%; right: 2%; width: 245px; border-radius: 12px; background: #15100c; padding: 16px 19px; color: #fff; box-shadow: 0 15px 25px rgba(0,0,0,.18); }
 .ninja-credit-head { display: flex; justify-content: space-between; align-items: flex-start; }
