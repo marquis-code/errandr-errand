@@ -11,11 +11,50 @@
         <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-nav-cta">Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
         <button type="button" class="ninja-burger" aria-label="Open menu" @click="mobileNav = !mobileNav"><MenuIcon class="h-5 w-5" /></button>
       </nav>
-      <div v-if="mobileNav" class="ninja-mobile-nav">
-        <a href="#benefits" @click="mobileNav = false">Benefits</a>
-        <a href="#how" @click="mobileNav = false">How it works</a>
-        <a href="#earnings" @click="mobileNav = false">Earnings</a>
-      </div>
+      <Teleport to="body">
+        <Transition name="nm-fade">
+          <div v-if="mobileNav" class="nm-shell">
+            <div class="nm-glow nm-glow-a" aria-hidden="true" /><div class="nm-glow nm-glow-b" aria-hidden="true" />
+            <header class="nm-top">
+              <NuxtLink to="/" class="nm-logo" @click="mobileNav = false"><img src="@/assets/img/logo-light-white.png" alt="Erranders" /></NuxtLink>
+              <button type="button" class="nm-close" aria-label="Close menu" @click="mobileNav = false"><X class="h-5 w-5" /></button>
+            </header>
+
+            <div v-if="isLoggedIn" class="nm-user">
+              <span class="nm-avatar">{{ riderInitial }}</span>
+              <div><small>SIGNED IN AS NINJA</small><h2>{{ riderName }}</h2><p>{{ user?.email }}</p></div>
+            </div>
+            <div v-else class="nm-guest">
+              <span class="nm-kicker">RIDER ACCESS</span>
+              <h2>Turn campus walks<br />into <em>cash.</em></h2>
+              <p>Join the Errand Ninja network or sign in to continue your runs.</p>
+              <div><NuxtLink to="/auth/register" class="nm-primary" @click="mobileNav = false">Create rider account <ArrowRight class="h-4 w-4" /></NuxtLink><NuxtLink to="/auth/login" class="nm-secondary" @click="mobileNav = false">Log in</NuxtLink></div>
+            </div>
+
+            <NuxtLink v-if="isLoggedIn" to="/dashboard" class="nm-dashboard" @click="mobileNav = false">Open Ninja Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
+
+            <nav class="nm-links">
+              <p>EXPLORE</p>
+              <a href="#benefits" @click="mobileNav = false"><span><Zap class="h-4 w-4" /> Benefits</span><ChevronRight class="h-4 w-4" /></a>
+              <a href="#how" @click="mobileNav = false"><span><Bike class="h-4 w-4" /> How it works</span><ChevronRight class="h-4 w-4" /></a>
+              <a href="#earnings" @click="mobileNav = false"><span><Banknote class="h-4 w-4" /> Earnings</span><ChevronRight class="h-4 w-4" /></a>
+            </nav>
+
+            <div v-if="isLoggedIn" class="nm-quick">
+              <NuxtLink to="/earnings" @click="mobileNav = false"><Wallet class="h-4 w-4" /> Earnings</NuxtLink>
+              <NuxtLink to="/deliveries" @click="mobileNav = false"><Package class="h-4 w-4" /> Deliveries</NuxtLink>
+              <NuxtLink to="/notifications" @click="mobileNav = false"><Bell class="h-4 w-4" /> Alerts</NuxtLink>
+              <NuxtLink to="/profile" @click="mobileNav = false"><User class="h-4 w-4" /> Profile</NuxtLink>
+            </div>
+
+            <footer class="nm-footer">
+              <p><span /> Active Campus Ninja</p>
+              <button v-if="isLoggedIn" type="button" @click="logoutRider"><LogOut class="h-4 w-4" /> Log out</button>
+              <NuxtLink v-else to="/auth/login" @click="mobileNav = false">Already a Ninja? <ArrowRight class="h-4 w-4" /></NuxtLink>
+            </footer>
+          </div>
+        </Transition>
+      </Teleport>
     </header>
 
     <main>
@@ -154,13 +193,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { ArrowRight, CheckCircle2, Bike, Quote, Zap, Banknote, TrendingUp, Footprints, Clock, ShieldCheck, Menu as MenuIcon } from 'lucide-vue-next'
+import { ref, computed } from 'vue'
+import { ArrowRight, CheckCircle2, Bike, Quote, Zap, Banknote, TrendingUp, Footprints, Clock, ShieldCheck, Menu as MenuIcon, X, ChevronRight, Wallet, Package, Bell, User, LogOut } from 'lucide-vue-next'
 import { useUser } from '@/composables/modules/auth/user'
 
 definePageMeta({ layout: false })
-const { isLoggedIn } = useUser()
+const { isLoggedIn, user, logOut } = useUser()
 const mobileNav = ref(false)
+const riderName = computed(() => `${user.value?.firstName || ''} ${user.value?.lastName || ''}`.trim() || user.value?.email || 'Campus Ninja')
+const riderInitial = computed(() => (user.value?.firstName?.[0] || user.value?.email?.[0] || 'N').toUpperCase())
+const logoutRider = () => { mobileNav.value = false; logOut(); navigateTo('/') }
 
 useHead({
   title: 'Errand Ninja by Erranders | Turn Campus Walks into Cash',
@@ -386,4 +428,47 @@ useHead({
   .ninja-footer-main > div:first-child { grid-column: 1 / -1; }
   .ninja-footer-bottom { flex-direction: column; }
 }
+
+
+/* ===== Full-screen landing menu ===== */
+.nm-shell { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; overflow-y: auto; background: #0e0b09; padding: 18px 18px calc(16px + env(safe-area-inset-bottom)); color: #fff; }
+.nm-glow { position: fixed; border-radius: 999px; filter: blur(80px); pointer-events: none; }
+.nm-glow-a { top: -120px; right: -100px; width: 320px; height: 320px; background: rgba(242,106,46,.34); }
+.nm-glow-b { bottom: -120px; left: -100px; width: 280px; height: 280px; background: rgba(245,195,120,.1); }
+.nm-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+.nm-logo img { display: block; width: 108px; height: auto; }
+.nm-close { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(255,255,255,.06); color: #fff; }
+.nm-user { position: relative; z-index: 1; display: flex; align-items: center; gap: 11px; margin-top: 25px; }
+.nm-avatar { display: grid; place-items: center; flex: none; width: 51px; height: 51px; border-radius: 15px; background: #f26a2e; color: #15100c; font-size: 19px; font-weight: 900; }
+.nm-user small { color: #f26a2e; font-size: 6.5px; font-weight: 900; letter-spacing: .14em; }
+.nm-user h2 { margin: 2px 0 0; font-size: 21px; line-height: 1.05; font-weight: 900; letter-spacing: -.045em; }
+.nm-user p { margin: 2px 0 0; color: #96897c; font-size: 8px; }
+.nm-guest { position: relative; z-index: 1; margin-top: 26px; }
+.nm-kicker { color: #f26a2e; font-size: 7px; font-weight: 900; letter-spacing: .16em; }
+.nm-guest h2 { margin: 7px 0 0; font-size: 35px; line-height: .94; font-weight: 900; letter-spacing: -.06em; }
+.nm-guest h2 em { color: #f26a2e; font-family: Georgia, serif; font-weight: 500; font-style: italic; }
+.nm-guest > p { margin: 11px 0 16px; color: #a39689; font-size: 11px; line-height: 1.5; }
+.nm-guest > div { display: grid; grid-template-columns: 1.25fr .75fr; gap: 7px; }
+.nm-primary, .nm-secondary { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; padding: 12px 10px; font-size: 10px; font-weight: 900; text-decoration: none; }
+.nm-primary { background: #f26a2e; color: #fff; }
+.nm-secondary { border: 1px solid rgba(255,255,255,.2); color: #fff; }
+.nm-dashboard { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-top: 15px; border-radius: 9px; background: #f26a2e; padding: 13px 14px; color: #15100c; font-size: 11px; font-weight: 900; text-decoration: none; }
+.nm-links { position: relative; z-index: 1; display: grid; gap: 1px; margin-top: 21px; }
+.nm-links > p { margin: 0 0 5px; color: #82766a; font-size: 6.5px; font-weight: 900; letter-spacing: .15em; }
+.nm-links a { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.1); padding: 13px 2px; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+.nm-links a > span { display: flex; align-items: center; gap: 8px; }
+.nm-links a svg:first-child { width: 15px; color: #f26a2e; }
+.nm-links a > svg:last-child { width: 14px; color: #655b51; }
+.nm-quick { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; }
+.nm-quick a { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 10px; color: #d6c9bd; font-size: 9px; font-weight: 700; text-decoration: none; }
+.nm-quick a svg { width: 14px; color: #f26a2e; }
+.nm-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 18px; color: #7d7064; font-size: 7px; }
+.nm-footer p { display: flex; align-items: center; gap: 5px; margin: 0; }
+.nm-footer p span { width: 5px; height: 5px; border-radius: 999px; background: #35d06a; box-shadow: 0 0 0 3px rgba(53,208,106,.12); }
+.nm-footer button, .nm-footer a { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 7px; background: rgba(255,255,255,.06); padding: 8px 9px; color: #e5a28d; font: inherit; font-size: 8px; font-weight: 800; text-decoration: none; }
+.nm-fade-enter-active, .nm-fade-leave-active { transition: opacity .22s ease; }
+.nm-fade-enter-from, .nm-fade-leave-to { opacity: 0; }
+.nm-fade-enter-active .nm-user, .nm-fade-enter-active .nm-guest, .nm-fade-enter-active .nm-dashboard { animation: nmIn .4s cubic-bezier(.16,1,.3,1) both; }
+.nm-fade-enter-active .nm-links, .nm-fade-enter-active .nm-quick { animation: nmIn .4s .06s cubic-bezier(.16,1,.3,1) both; }
+@keyframes nmIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 </style>
