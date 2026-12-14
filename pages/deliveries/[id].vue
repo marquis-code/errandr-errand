@@ -535,7 +535,7 @@
 
     <!-- Photo Upload Section -->
     <div class="w-full mb-4">
-      <label class="block text-sm font-bold text-gray-700 mb-1">1. Take a photo of the purchased items</label>
+      <label class="block text-sm font-bold text-gray-700 mb-1">1. Upload proof of purchase <span class="font-medium text-gray-400">(optional)</span></label>
       <button v-if="!itemsPhotoUrl" @click="cameraTarget = 'items'; isCameraModalOpen = true" :disabled="uploadingItemsPhoto" class="w-full py-4 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-500 hover:bg-gray-50 transition-colors">
         <Loader2 v-if="uploadingItemsPhoto" class="w-6 h-6 animate-spin text-[#FF5C1A]" />
         <Camera v-else class="w-6 h-6 text-[#FF5C1A]" />
@@ -622,7 +622,7 @@
       <button 
         v-if="vendorBankForm.amount > (order.customDetails?.estimatedItemCost || 0)"
         @click="requestPriceApproval"
-        :disabled="!isVendorAccountVerified || !itemsPhotoUrl || !vendorBankForm.amount || vendorBankForm.amount <= 0 || submittingReconciliation"
+        :disabled="!isVendorAccountVerified || !vendorBankForm.amount || vendorBankForm.amount <= 0 || submittingReconciliation"
         class="flex-1 w-full py-3.5 bg-amber-500 text-white rounded-xl text-sm font-bold  hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all"
       >
         <Loader2 v-if="submittingReconciliation" class="w-4 h-4 animate-spin" />
@@ -631,7 +631,7 @@
       <button 
         v-else
         @click="isConfirmVendorPaymentModalOpen = true" 
-        :disabled="!isVendorAccountVerified || !itemsPhotoUrl || !vendorBankForm.amount || vendorBankForm.amount <= 0" 
+        :disabled="!isVendorAccountVerified || !vendorBankForm.amount || vendorBankForm.amount <= 0" 
         class="flex-1 w-full py-3.5 bg-[#FF5C1A] text-white rounded-xl text-sm font-bold  hover:bg-[#E04D12] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all"
       >
         Pay Vendor Now
@@ -1973,7 +1973,7 @@ const handleCapturedPhoto = async (file: File) => {
 
 
 const executeVendorPayment = async () => {
-  if (!order.value || !isVendorAccountVerified.value || !itemsPhotoUrl.value || !vendorBankForm.value.amount) return;
+  if (!order.value || !isVendorAccountVerified.value || !vendorBankForm.value.amount) return;
   
   submittingVendorPayment.value = true;
   try {
@@ -2165,20 +2165,6 @@ Please confirm if the order is ready for pickup at ${o.vendor?.address || 'your 
 };
 
 const updateStatus = async (status: string) => {
- if (
-   status === 'picked_up' &&
-   order.value?.type === 'custom_errand' &&
-   !itemsPhotoUrl.value
- ) {
-   showToast({
-     title: 'Proof photo required',
-     message: 'Take a photo of the purchased items before marking this errand as picked up.',
-     toastType: 'info',
-   });
-   cameraTarget.value = 'items';
-   isCameraModalOpen.value = true;
-   return;
- }
  updatingStatus.value = true;
  try {
  const res = await api.put<any>(`/orders/${route.params.id}/status`, { status });
