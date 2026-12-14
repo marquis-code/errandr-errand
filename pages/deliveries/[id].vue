@@ -358,7 +358,6 @@
       </div>
     </div>
   
- <PaymentReceipt v-model="receiptOpen" :order="order" />
 </template>
 
   <!-- Fallback Legacy Items Rendering -->
@@ -1139,6 +1138,8 @@
   </div>
 
 
+
+ <PaymentReceipt v-model="receiptOpen" :order="order" />
 </template>
 <script setup lang="ts">
 const route = useRoute();

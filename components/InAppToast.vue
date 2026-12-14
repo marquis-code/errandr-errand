@@ -88,7 +88,7 @@
             <!-- Action button for status updates -->
             <div v-else-if="resolveOrderId(toast)" class="mt-3">
               <NuxtLink
-                :to="`/deliveries/${resolveOrderId(toast)}`"
+                :to="`/deliveries/${resolveOrderId(toast)}${toast.type === 'ORDER_CONFIRMED' ? '?receipt=1' : ''}`"
                 @click="dismissToast(toast.id)"
                 class="block w-full py-2 text-sm font-semibold text-center text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
               >
