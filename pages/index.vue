@@ -1,589 +1,387 @@
 <template>
-  <div class="min-h-screen bg-white font-sans text-gray-900 scroll-smooth selection:bg-parentPrimary selection:text-white">
-    <!-- <ExamPromoBanner /> -->
-    <!-- Hero Section: Clean, Centered Simplicity (Matching Erranders for Business) -->
-    <section class="relative border-b border-slate-100 min-h-[calc(100dvh-5rem)] flex flex-col justify-center items-center py-12 lg:py-16 px-4 sm:px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-orange-50/30 via-white to-white">
-      <!-- Soft dot background grid (seeding pattern) -->
-      <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] opacity-70 pointer-events-none"></div>
-      <div class="absolute -top-32 -left-32 w-96 h-96 bg-[#FF5C1A]/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="max-w-7xl mx-auto relative w-full my-auto">
-
-        <!-- Center Column Content -->
-        <div class="max-w-3xl mx-auto text-center mt-16 relative z-20 space-y-6 pt-4">
-          <!-- Launch Pill -->
-          <div>
-            <NuxtLink
-              :to="isLoggedIn ? '/dashboard' : '/auth/register'"
-              class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50 border border-orange-200/70 text-[#FF5C1A] text-xs font-bold hover:bg-orange-100/70 transition-colors shadow-2xs group"
-            >
-              <span class="w-2 h-2 rounded-full bg-[#FF5C1A] animate-pulse"></span>
-              <span>Active at UNILAG, LASU, YABATECH & FUTA</span>
-              <ArrowUpRight class="w-3.5 h-3.5 text-[#FF5C1A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </NuxtLink>
-          </div>
-
-          <!-- Main Bold Heading with Rotating Carousel Tagline -->
-          <div class="space-y-3">
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.08]">
-              Erranders for Campus Ninjas
-            </h1>
-
-            <!-- Rotating Headline Micro-Carousel -->
-            <div class="relative h-10 sm:h-12 overflow-hidden flex items-center justify-center">
-              <TransitionGroup name="hero-slide" tag="div" class="w-full">
-                <p
-                  :key="currentHeadingIndex"
-                  class="absolute inset-0 flex items-center justify-center text-lg sm:text-2xl font-black tracking-tight text-[#FF5C1A]"
-                >
-                  <span>{{ heroHeadings[currentHeadingIndex] }}</span>
-                </p>
-              </TransitionGroup>
-            </div>
-          </div>
-
-          <!-- Subtitle -->
-          <p class="text-sm sm:text-base text-slate-600 font-medium max-w-xl mx-auto leading-relaxed">
-            Why trek across campus empty-handed? Deliver food packages and urgent items for students along your normal path. Flexible schedule, zero boss, and instant 24/7 bank payouts.
-          </p>
-
-          <!-- Cute Pill Action Buttons (DevFest style with arrow badge circles) -->
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-            <NuxtLink
-              :to="isLoggedIn ? '/dashboard' : '/auth/register'"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-full bg-[#FF5C1A] text-white text-sm font-bold shadow-md shadow-[#FF5C1A]/25 hover:bg-[#E54D12] active:scale-[0.98] transition-all group"
-            >
-              <span>{{ isLoggedIn ? 'Enter Ninja Dashboard' : 'Start Earning as a Ninja' }}</span>
-              <span class="w-6 h-6 rounded-full bg-white/20 group-hover:bg-white/30 flex items-center justify-center transition-colors">
-                <ArrowUpRight class="w-4 h-4 text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </span>
-            </NuxtLink>
-
-            <a
-              href="#features"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-full bg-slate-950 text-white text-sm font-bold shadow-md shadow-slate-950/20 hover:bg-slate-800 active:scale-[0.98] transition-all group"
-            >
-              <span>How Ninja Hustle Works</span>
-              <span class="w-6 h-6 rounded-full bg-white/15 group-hover:bg-white/25 flex items-center justify-center transition-colors">
-                <ArrowUpRight class="w-4 h-4 text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </span>
-            </a>
-          </div>
-
-          <!-- Trust points -->
-          <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-500 pt-2">
-            <span class="flex items-center gap-1.5"><CheckCircle2 class="w-3.5 h-3.5 text-emerald-600" /> Walk, skate, or ride</span>
-            <span class="flex items-center gap-1.5"><CheckCircle2 class="w-3.5 h-3.5 text-emerald-600" /> 100% Student tips are yours</span>
-            <span class="flex items-center gap-1.5"><CheckCircle2 class="w-3.5 h-3.5 text-emerald-600" /> Instant 24/7 bank cashouts</span>
-          </div>
+  <div class="ninja-page">
+    <header class="ninja-nav-wrap">
+      <nav class="ninja-nav">
+        <NuxtLink to="/" class="ninja-brand"><img src="@/assets/img/logo-light-white.png" alt="Erranders" /></NuxtLink>
+        <div class="ninja-nav-links">
+          <a href="#benefits">Benefits</a>
+          <a href="#how">How it works</a>
+          <a href="#earnings">Earnings</a>
         </div>
-
-        <!-- ═══ DESKTOP-ONLY FLOATING ORGANIC HERO IMAGES (Strictly hidden on Mobile) ═══ -->
-        <!-- Card 1: Top Right (Ninja Photo with Active Runner Pill) -->
-        <div class="hidden lg:block absolute top-4 right-4 xl:right-12 z-10 group cursor-pointer transition-all duration-500 hover:scale-105">
-          <div class="relative w-44 h-44 xl:w-52 xl:h-52 drop-shadow-xl">
-            <div class="w-full h-full overflow-hidden rounded-[2.5rem] border-4 border-white shadow-xl bg-slate-100">
-              <img
-                src="/img/hero_ninja_runner.jpg"
-                alt="Campus Errand Ninja runner"
-                class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-115"
-              />
-            </div>
-            <!-- Micro Caption Pill -->
-            <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3.5 py-1.5 bg-white/95 backdrop-blur-md rounded-full border border-slate-200/90 shadow-md text-xs font-black text-slate-800 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>🏃‍♂️ Active Campus Ninja</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 2: Bottom Left (Instant Settlement Badge) -->
-        <div class="hidden lg:block absolute bottom-4 left-4 xl:left-12 z-10 group cursor-pointer transition-all duration-500 hover:scale-105">
-          <div class="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-4 shadow-xl space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-              <span class="text-xs font-black text-slate-900">₦12k - ₦25k Daily</span>
-            </div>
-            <p class="text-[11px] text-slate-500 font-medium">Work Between Classes</p>
-            <div class="pt-1 flex items-center gap-1.5 text-xs font-black text-emerald-600">
-              <CheckCircle2 class="w-3.5 h-3.5" /> Instant Bank Alert
-            </div>
-          </div>
-        </div>
-
-
-        </div>
-
-        <!-- 4-Column Ninja Trust Strip -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 pt-8 border-t border-slate-200/70">
-          <div class="bg-white/80 p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-parentPrimary text-lg">💰</div>
-            <div>
-              <div class="text-sm font-black text-slate-900">₦10k - ₦25k+ Daily</div>
-              <div class="text-xs text-slate-500">Real Campus Hustle</div>
-            </div>
-          </div>
-          <div class="bg-white/80 p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 text-lg">🤝</div>
-            <div>
-              <div class="text-sm font-black text-slate-900">Custom Errands</div>
-              <div class="text-xs text-slate-500">Bargain price on your terms</div>
-            </div>
-          </div>
-          <div class="bg-white/80 p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 text-lg">🚶</div>
-            <div>
-              <div class="text-sm font-black text-slate-900">No Bike Needed</div>
-              <div class="text-xs text-slate-500">Walk & deliver between halls</div>
-            </div>
-          </div>
-          <div class="bg-white/80 p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 text-lg">⚡</div>
-            <div>
-              <div class="text-sm font-black text-slate-900">Instant Cashout</div>
-              <div class="text-xs text-slate-500">To any Nigerian bank 24/7</div>
-            </div>
-          </div>
-        </div>
-
-      <!-- Marquee Row 1 -->
-      <div class="mt-24 relative bg-slate-900 overflow-hidden py-3 transform -rotate-1 shadow-sm border border-gray-50 border-y border-slate-800 z-10">
-        <div class="flex animate-marquee-fast w-max items-center">
-          <div class="flex items-center gap-12 px-4" v-for="i in 6" :key="i">
-            <span class="text-2xl font-medium text-white tracking-tight">Flexible Hours</span>
-            <Star class="w-6 h-6 text-yellow-300 fill-current" />
-            <span class="text-2xl font-medium text-white tracking-tight outline-text">Work Between Classes</span>
-            <Zap class="w-6 h-6 text-yellow-300 fill-current" />
-            <span class="text-2xl font-medium text-white tracking-tight">Zero Commission</span>
-            <TrendingUp class="w-6 h-6 text-yellow-300 stroke-[3]" />
-          </div>
-        </div>
+        <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-nav-cta">Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
+        <button type="button" class="ninja-burger" aria-label="Open menu" @click="mobileNav = !mobileNav"><MenuIcon class="h-5 w-5" /></button>
+      </nav>
+      <div v-if="mobileNav" class="ninja-mobile-nav">
+        <a href="#benefits" @click="mobileNav = false">Benefits</a>
+        <a href="#how" @click="mobileNav = false">How it works</a>
+        <a href="#earnings" @click="mobileNav = false">Earnings</a>
       </div>
+    </header>
 
-      <!-- Marquee Row 2 -->
-      <div class="relative bg-white overflow-hidden py-2 transform rotate-1 shadow-sm -mt-3 border-y border-slate-100 z-10">
-        <div class="flex animate-marquee-reverse w-max items-center">
-          <div class="flex items-center gap-12 px-4" v-for="i in 6" :key="`rev-${i}`">
-            <span class="text-base font-bold text-slate-700">Instant Withdrawals</span>
-            <Banknote class="w-5 h-5 text-emerald-500" />
-            <span class="text-base font-bold text-slate-700">Safe Campus Deliveries</span>
-            <ShieldCheck class="w-5 h-5 text-parentPrimary" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features Section -->
-    <section id="features" class="py-32 bg-gray-50/50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-10">
-        <div class="text-center mb-20 max-w-3xl mx-auto">
-          <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-100/50 text-emerald-600 text-sm font-medium  mb-6">
-            <Zap class="w-4 h-4" /> The Rider Toolkit
-          </div>
-          <h2 class="text-4xl lg:text-5xl font-medium text-gray-900 tracking-tighter leading-tight mb-6">
-            Everything you need to <br/><span class="text-parentPrimary">earn on the go.</span>
-          </h2>
-          <p class="text-gray-500 font-bold text-lg leading-relaxed">
-            We built Errander to fit perfectly into your student life. Work when you want, how you want, wherever you are.
-          </p>
-        </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div v-for="(feature, idx) in toolkitFeatures" :key="idx" 
-               class="group bg-white p-5 rounded-[2rem] shadow-[0_10px_40px_-15px_rgba(0,0,0,0.03)] border border-slate-100 hover:border-parentPrimary/30 transition-all duration-500 hover:-translate-y-1 relative overflow-hidden flex flex-col items-start">
-            <div class="absolute -right-6 -top-6 w-32 h-32 bg-slate-50 rounded-full blur-2xl group-hover:bg-parentPrimary/5 transition-all duration-500"></div>
-            <div class="w-12 h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-slate-700 mb-6 group-hover:scale-110 group-hover:bg-parentPrimary group-hover:text-white group-hover:border-parentPrimary transition-all duration-300 relative z-10">
-              <component :is="feature.icon" class="w-5 h-5" />
+    <main>
+      <section class="ninja-hero">
+        <div class="ninja-dots" aria-hidden="true" />
+        <div class="ninja-hero-inner">
+          <div class="ninja-hero-copy">
+            <div class="ninja-active-pill"><span /> Active at UNILAG, LASU, YABATECH &amp; FUTA</div>
+            <h1>Erranders for<br />Campus<br /><em>Ninjas.</em></h1>
+            <h2>Pick up from any campus vendor</h2>
+            <p>Why trek across campus empty-handed? Deliver food packages and urgent items for students along your normal path. Flexible schedule, zero boss, and instant 24/7 bank payouts.</p>
+            <div class="ninja-hero-actions">
+              <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">Enter Ninja Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
+              <a href="#how" class="ninja-btn is-dark">How Ninja Hustle Works <ArrowRight class="h-4 w-4" /></a>
             </div>
-            <h3 class="text-lg font-extrabold text-slate-900 tracking-tight mb-2 relative z-10">{{ feature.title }}</h3>
-            <p class="text-slate-500 font-medium leading-relaxed text-sm relative z-10">{{ feature.description }}</p>
+            <ul class="ninja-checks">
+              <li><CheckCircle2 /> Walk, skate, or ride</li>
+              <li><CheckCircle2 /> 100% Student tips are yours</li>
+              <li><CheckCircle2 /> Instant 24/7 bank cashouts</li>
+            </ul>
+          </div>
+
+          <div class="ninja-hero-art" aria-label="Campus Ninja illustration">
+            <div class="ninja-blob"><span>Ninja photo</span></div>
+            <div class="ninja-credit"><div class="ninja-credit-head"><div><small>ERRANDERS</small><b>Credit alert</b></div><i>NOW</i></div><strong>+₦1,500</strong></div>
+            <div class="ninja-daily"><strong>₦12k – ₦25k Daily</strong><span>Work Between Classes</span><b><CheckCircle2 /> Instant Bank Alert</b></div>
+            <div class="ninja-active"><span /> <Bike class="h-4 w-4" /> Active Campus Ninja</div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Interactive Carousel: Success Stories / Testimonials -->
-    <section id="success" class="py-20 bg-gradient-to-b from-white via-slate-50/50 to-white overflow-hidden border-y border-slate-100 relative">
-      <!-- Soft Minimalist Grid Dot Overlay -->
-      <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] opacity-70 z-0 pointer-events-none"></div>
-      
-      <div class="max-w-7xl mx-auto px-4 sm:px-10 relative z-10 mb-12 text-center">
-        <h2 class="text-3xl lg:text-4xl font-medium text-slate-900 tracking-tighter">Loved by student riders.</h2>
-        <p class="text-slate-500 font-medium mt-3 text-sm">Hear from students who are funding their campus life with Errander.</p>
-      </div>
-      
-      <!-- Continuously Scrolling Testimonials -->
-      <div class="relative w-full overflow-hidden pb-6 flex">
-        <!-- Mask for fading edges -->
-        <div class="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-white to-transparent z-20"></div>
-        <div class="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-white to-transparent z-20"></div>
+        <div class="ninja-marquee is-dark"><div><span>Flexible Hours</span><b>✦</b><span>Work Between Classes</span><b>✦</b><span>Safe Campus Deliveries</span><b>✦</b><span>Instant Withdrawals</span><b>✦</b><span>Flexible Hours</span></div></div>
+        <div class="ninja-marquee is-orange"><div><span>Zero Commission</span><b>✦</b><span>Flexible Hours</span><b>✦</b><span>Work Between Classes</span><b>✦</b><span>Safe Campus Deliveries</span><b>✦</b><span>Instant Withdrawals</span></div></div>
 
-        <div class="flex animate-marquee-slow w-max hover:[animation-play-state:paused] transition-all cursor-grab active:cursor-grabbing">
-          <!-- Repeat the cards twice for seamless looping -->
-          <div class="flex gap-6 px-4" v-for="loop in 2" :key="`loop-${loop}`">
-            <div v-for="(story, idx) in successStories" :key="`${loop}-${idx}`" 
-                 class="w-[340px] flex-shrink-0 bg-white/80 backdrop-blur-xl p-4 rounded-[2rem] border border-slate-100 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:border-parentPrimary/30 transition-all duration-500 flex flex-col justify-between">
-              <div>
-                <Quote class="w-7 h-7 text-parentPrimary/20 mb-4" />
-                <p class="text-sm sm:text-sm text-slate-600 font-medium leading-relaxed mb-6">"{{ story.quote }}"</p>
-              </div>
-              <div class="flex items-center gap-3 mt-auto">
-                <img :src="story.image" class="w-10 h-10 rounded-full object-cover border border-slate-100 shadow-sm" alt="Student Rider" />
-                <div>
-                  <h4 class="text-sm font-extrabold text-slate-900">{{ story.name }}</h4>
-                  <p class="text-[11px] font-bold text-parentPrimary mt-0.5 flex items-center gap-1">
-                    <Footprints class="w-3.5 h-3.5" /> {{ story.level }}
-                  </p>
-                </div>
-              </div>
+        <div class="ninja-trust">
+          <div><span class="ninja-trust-icon"><Banknote /></span><p><b>₦10k – ₦25k+ Daily</b><small>Real Campus Hustle</small></p></div>
+          <div><span class="ninja-trust-icon"><TrendingUp /></span><p><b>Custom Errands</b><small>Bargain price on your terms</small></p></div>
+          <div><span class="ninja-trust-icon"><Footprints /></span><p><b>No Bike Needed</b><small>Walk &amp; deliver between halls</small></p></div>
+          <div><span class="ninja-trust-icon"><Zap /></span><p><b>Instant Cashout</b><small>To any Nigerian bank 24/7</small></p></div>
+        </div>
+      </section>
+
+      <section id="how" class="ninja-how">
+        <div class="ninja-kicker">HOW NINJA HUSTLE WORKS</div>
+        <h2>Three taps. <em>Paid.</em></h2>
+        <div class="ninja-steps">
+          <article>
+            <div class="ninja-step-head"><span>1</span><h3>Go online</h3></div>
+            <p>Toggle your status whenever you are free between classes.</p>
+            <div class="ninja-online"><b>You are online</b><i><span /></i></div>
+          </article>
+          <article>
+            <div class="ninja-step-head"><span>2</span><h3>Take a run</h3></div>
+            <p>Pick up from any campus vendor, or take a custom errand.</p>
+            <div class="ninja-run-tags"><b>Campus vendor</b><span>Custom errand</span></div>
+            <small>Bargain your price</small>
+          </article>
+          <article>
+            <div class="ninja-step-head"><span>3</span><h3>Cash out</h3></div>
+            <p>Withdraw instantly to any Nigerian bank. Student tips are 100% yours.</p>
+            <div class="ninja-cash"><div><small>CREDIT ALERT</small><i>24/7</i></div><strong>+₦1,500</strong><span>Straight to your bank</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="benefits" class="ninja-toolkit">
+        <div class="ninja-toolkit-pill"><Zap class="h-4 w-4" /> The Rider Toolkit</div>
+        <h2>Everything you need<br />to <em>earn on the go.</em></h2>
+        <p class="ninja-toolkit-lead">We built Erranders to fit perfectly into your student life. Work when you want, how you want, wherever you are.</p>
+        <div class="ninja-tool-grid">
+          <article class="is-flex">
+            <span class="ninja-tool-icon is-amber"><Clock /></span>
+            <h3>Ultra–Flexible Hours</h3>
+            <p>No shifts, no bosses. Turn on the app between classes to accept deliveries and turn it off when you need to study.</p>
+            <div class="ninja-toggle-row"><b>Online. Accepting runs</b><i class="is-on"><span /></i></div>
+            <div class="ninja-toggle-row is-off"><b>Offline. Time to study</b><i><span /></i></div>
+          </article>
+          <article class="is-dark">
+            <span class="ninja-tool-icon is-dark"><Banknote /></span>
+            <h3>Instant Withdrawals</h3>
+            <p>Get paid for every delivery instantly. Withdraw your earnings straight to your bank account with zero waiting period.</p>
+            <div class="ninja-withdraw">
+              <div class="ninja-credit-mini"><div><small>CREDIT ALERT</small><i>JUST NOW</i></div><strong>+₦1,500</strong></div>
+              <div class="ninja-withdraw-btn"><Banknote /><p><b>Withdraw</b><small>Zero waiting period</small></p></div>
             </div>
-          </div>
+          </article>
+          <article class="is-peach">
+            <span class="ninja-tool-icon is-peach"><Footprints /></span>
+            <h3>Zero Vehicle Required</h3>
+            <p>Most deliveries are within campus boundaries. Walk, skate, or cycle. Deliver food using the method that suits your rhythm.</p>
+            <div class="ninja-modes"><span>🚶 Walk</span><span>🛹 Skate</span><span>🚲 Cycle</span></div>
+          </article>
+          <article class="is-safe">
+            <span class="ninja-tool-icon is-mint"><ShieldCheck /></span>
+            <h3>Protected &amp; Safe</h3>
+            <p>Only authorized students are part of our ecosystem, making deliveries safe and trustworthy across the campus.</p>
+            <span class="ninja-safe-pill"><ShieldCheck /> Authorized students only</span>
+          </article>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Banner -->
-    <section class="py-24 bg-gradient-to-b from-white to-slate-50/50 overflow-hidden relative border-b border-slate-100">
-      <!-- Soft Minimalist Grid Dot Overlay -->
-      <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] opacity-70 z-0 pointer-events-none"></div>
+      <section id="earnings" class="ninja-love">
+        <h2>Loved by <em>student riders.</em></h2>
+        <p>Hear from students who are funding their campus life with Erranders.</p>
+        <div class="ninja-testimonials">
+          <article class="is-feature">
+            <strong>15k</strong><small>EXTRA, EVERY WEEK</small>
+            <p>“I make an extra 15k every week just by delivering food on my way back to the hostel from evening classes.”</p>
+            <div class="ninja-person"><span>D</span><p><b>Daniel</b><small>400L ENGINEERING</small></p></div>
+          </article>
+          <article><Quote class="h-7 w-7" /><p>“The instant withdrawal is the real deal. I can easily sort out my data subscriptions and handouts without calling home.”</p><div class="ninja-person"><span>T</span><p><b>Tobi</b><small>200L Mass Comm</small></p></div></article>
+          <article><Quote class="h-7 w-7" /><p>“It fits perfectly with my schedule. I just toggle my status to online whenever I am free and want to make quick cash.”</p><div class="ninja-person"><span>C</span><p><b>Chidera</b><small>300L Accounting</small></p></div></article>
+          <article class="is-wide"><Quote class="h-7 w-7" /><p>“Very safe because I am only delivering to my fellow students inside the campus. Plus, I don't even need a bike to start.”</p><div class="ninja-person"><span>F</span><p><b>Fatima</b><small>100L BioChem</small></p></div></article>
+        </div>
+      </section>
 
-      <div class="absolute inset-0 z-0 flex whitespace-nowrap opacity-[0.03] font-medium text-[12rem] leading-none text-slate-950 overflow-hidden items-center pointer-events-none gap-8 select-none tracking-tight">
-        Start Earning • Start Earning • Start Earning
+      <section class="ninja-cta-wrap">
+        <div class="ninja-cta">
+          <span class="ninja-cta-watermark">Start Earning</span>
+          <h2>Ready to turn your<br /><em>commute into cash?</em></h2>
+          <p>Join thousands of successful student riders on Erranders today.</p>
+          <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">Join the Fleet <ArrowRight class="h-4 w-4" /></NuxtLink>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ninja-footer">
+      <div class="ninja-footer-main">
+        <div><div class="ninja-footer-brand"><span>🛍</span><b>Erranders Riders</b></div><p>Join thousands of students earning extra cash simply by walking to class.</p></div>
+        <div><small>PLATFORM</small><a href="#benefits">About Us</a><a href="#how">Rider Support</a><a href="#earnings">FAQ</a></div>
+        <div><small>LEGAL</small><a href="/terms">Rider Agreement</a><a href="/privacy">Privacy Policy</a></div>
+        <div><small>ERRANDERS NETWORK</small><a href="https://www.erranders.org/vendors">🍴 Order Food</a><a href="https://vendor.erranders.org/auth/register">🏪 Open a Store</a></div>
       </div>
-      <div class="max-w-4xl mx-auto px-4 text-center relative z-10 flex flex-col items-center">
-        <h2 class="text-4xl md:text-6xl font-medium text-slate-950 tracking-tighter mb-8 leading-tight">
-          Ready to turn your <br/> commute into cash?
-        </h2>
-        <p class="text-slate-500 font-medium text-lg mb-10 max-w-xl">
-          Join thousands of successful student riders on Errander today.
-        </p>
-        <NuxtLink to="/auth/register" class="inline-flex items-center justify-center gap-2 px-4 py-3 bg-parentPrimary hover:bg-[#E54D12] text-white rounded-full font-bold shadow-sm border border-gray-50 shadow-parentPrimary/10 transition-all text-sm group cursor-pointer active:scale-95">
-          Join the Fleet <ArrowRight class="w-4 h-4 text-white group-hover:translate-x-0.5 transition-transform"/>
-        </NuxtLink>
-      </div>
-    </section>
+      <div class="ninja-footer-bottom"><b>Erranders is a product of Erranders Company Limited.</b><span>© 2026 Erranders Company Limited. All rights reserved.</span></div>
+    </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
+import { ArrowRight, CheckCircle2, Bike, Quote, Zap, Banknote, TrendingUp, Footprints, Clock, ShieldCheck, Menu as MenuIcon } from 'lucide-vue-next'
 import { useUser } from '@/composables/modules/auth/user'
-import { 
-  ArrowRight, Twitter, Instagram, Facebook,
-  LogIn, Store, TrendingUp, Zap, Rocket, Activity, ClipboardList, PieChart, Star,
-  PlayCircle, Quote, Utensils, Bike, Sparkles, ShieldCheck, Clock, Footprints, Banknote,
-  CheckCircle2, Wallet, Flame
-} from 'lucide-vue-next'
 
-const router = useRouter()
-const scrolled = ref(false)
-
-/**
- * Rotating hero headline.
- *
- * These two refs were deleted in the hero rewrite while the template kept using them, so
- * every visit crashed on `heroHeadings[currentHeadingIndex]` — undefined indexed by
- * undefined.
- */
-const heroHeadings = [
-  'Deliver food, groceries and parcels',
-  'Pick up from any campus vendor',
-  'Earn on your own schedule',
-  'Cash out straight to your bank',
-]
-const currentHeadingIndex = ref(0)
-let heroHeadingTimer: ReturnType<typeof setInterval> | null = null
-
-definePageMeta({
-  layout: 'landing'
-})
-
+definePageMeta({ layout: false })
 const { isLoggedIn } = useUser()
+const mobileNav = ref(false)
 
 useHead({
   title: 'Errand Ninja by Erranders | Turn Campus Walks into Cash',
-  meta: [
-    { name: 'description', content: 'Earn ₦10,000 - ₦25,000 daily delivering food and running errands for fellow students. Ultra-flexible, safe, and instant daily bank withdrawals.' }
-  ]
+  meta: [{ name: 'description', content: 'Earn ₦10,000 - ₦25,000 daily delivering food and running errands for fellow students. Ultra-flexible, safe, and instant daily bank withdrawals.' }],
 })
-
-const handleScroll = () => {
-  scrolled.value = window.scrollY > 50
-}
-
-interface NinjaPhrase {
-  lang: 'pidgin' | 'yoruba' | 'igbo' | 'hausa'
-  langLabel: string
-  langFlag: string
-  feature: string
-  featureIcon: string
-  hook: string
-  text: string
-  subtext: string
-}
-
-const ninjaPhrases: NinjaPhrase[] = [
-  // PIDGIN
-  {
-    lang: 'pidgin',
-    langLabel: 'Pidgin Vibe',
-    langFlag: '🇳🇬',
-    feature: 'Normal Errands',
-    featureIcon: '🛵',
-    hook: 'Why trek go hostel empty-handed?',
-    text: 'Carry food or package as you dey waka go hall, cash out clean ₦12k daily sharp sharp!',
-    subtext: 'No boss, no Wahala. You dey waka that route anyway — turn your normal steps to steady credit alerts!'
-  },
-  {
-    lang: 'pidgin',
-    langLabel: 'Pidgin Vibe',
-    langFlag: '🇳🇬',
-    feature: 'Custom Errands',
-    featureIcon: '🤝',
-    hook: 'Student get urgent custom errand?',
-    text: 'Bargain price directly with students, run the special run, and keep 100% of your tips!',
-    subtext: 'Buy handouts, pick laundry, or queue for power bank — your campus hustle, your terms, your rules.'
-  },
-  {
-    lang: 'pidgin',
-    langLabel: 'Pidgin Vibe',
-    langFlag: '🇳🇬',
-    feature: 'Meal Desk & Schedule',
-    featureIcon: '🍱',
-    hook: 'Group food drop at 1:00 PM lunch?',
-    text: 'Pick 10 hostel lunch packs at once from vendor desk, earn bulk delivery bonus in 15 mins!',
-    subtext: 'Batch deliveries mean faster drops, less back-and-forth movement, and sweet bulk earnings.'
-  },
-  {
-    lang: 'pidgin',
-    langLabel: 'Pidgin Vibe',
-    langFlag: '🇳🇬',
-    feature: 'Daily Wallet',
-    featureIcon: '💰',
-    hook: 'Sun dey fight everybody outside? 😭☀️',
-    text: 'Help cozy roommates pick their orders from gate, withdraw your cash straight to your bank!',
-    subtext: 'Withdraw anytime with zero delay. Money drop sharp sharp before your next lecture begins.'
-  },
-
-  // YORUBA
-  {
-    lang: 'yoruba',
-    langLabel: 'Èdè Yorùbá',
-    langFlag: '🟢',
-    feature: 'Isẹ́ Oúnjẹ & Ẹrù',
-    featureIcon: '🛵',
-    hook: 'Kilode tí o fi ń rìn lásán lórí campus?',
-    text: 'Gbé oúnjẹ tàbí ẹrù lọ sí hostel kí o gba owó lẹ́sẹ̀kẹsẹ̀ — ma fi àkókò rẹ ṣòfò!',
-    subtext: 'Láàárín kíláàsì méjì, rí ₦8,000 sí ₦15,000 lójúmọ́ láì sí wàhálà rárá.'
-  },
-  {
-    lang: 'yoruba',
-    langLabel: 'Èdè Yorùbá',
-    langFlag: '🟢',
-    feature: 'Custom Errands & Bargain',
-    featureIcon: '🤝',
-    hook: 'Akẹ́kọ̀ọ́ fẹ́ ríránṣẹ́ pàtàkì?',
-    text: 'Ṣe àdéhùn owó tààrà pẹ̀lú ọmọ ilé-ìwé, parí isẹ́ kíá, gbogbo èbùn (tips) jẹ́ tìrẹ 100%!',
-    subtext: 'Rà ìwé handouts, gba aṣọ ifọ, tàbí gbé ẹrù — gba èrè lórí gbogbo ìrìn tí o bá rìn.'
-  },
-  {
-    lang: 'yoruba',
-    langLabel: 'Èdè Yorùbá',
-    langFlag: '🟢',
-    feature: 'Meal Desk & Payout',
-    featureIcon: '🍱',
-    hook: 'O fẹ́ owó lójúmọ́ fún ìtọ́jú ara rẹ?',
-    text: 'Wọlé gẹ́gẹ́ bí Errand Ninja — gba oúnjẹ púpọ̀ lẹ́ẹ̀kan, owó rẹ sì wọ àpamọ́wọ́ kíá!',
-    subtext: 'Fàyè gba ara rẹ láti ṣe owó ní àkókò tí o bá fẹ́, kọ́ ẹ̀kọ́ rẹ pẹ̀lú àlàáfíà.'
-  },
-
-  // IGBO
-  {
-    lang: 'igbo',
-    langLabel: 'Asụsụ Igbo',
-    langFlag: '🟡',
-    feature: 'Ozi Nri & Ngwongwo',
-    featureIcon: '🛵',
-    hook: 'Gịnị mere ị ga-eji na-agagharị n’efu na campus?',
-    text: 'Buru nri na ngwongwo gaa hostel, nweta ego dị mma ozugbo n’akpa gị!',
-    subtext: 'Jiri oge ezumike n’etiti nkuzi mee ego — nweta ₦10,000+ kwa ụbọchị n’enweghị nsogbu.'
-  },
-  {
-    lang: 'igbo',
-    langLabel: 'Asụsụ Igbo',
-    langFlag: '🟡',
-    feature: 'Custom Errands & Tips',
-    featureIcon: '🤝',
-    hook: 'Onye chọrọ ka agbara ya ozi pụrụ iche?',
-    text: 'Kpaa nkata ọnụahịa ozugbo n’onwe gị, gbaa ọsọ ọrụ ọma ahụ, ma debe ego ndụmọdụ niile!',
-    subtext: 'Buru akwụkwọ ma ọ bụ gaa n’ahịa campus — bụrụ onye isi nke aka gị dịka Ninja.'
-  },
-  {
-    lang: 'igbo',
-    langLabel: 'Asụsụ Igbo',
-    langFlag: '🟡',
-    feature: 'Meal Schedule Batch',
-    featureIcon: '🍱',
-    hook: 'Chọrọ nkwụghachi ngwa ngwa na akaụntụ gị?',
-    text: 'Gbakọta ozi nri Meal Desk ọnụ n’otu oge, gbaa ọsọ n’ime nkeji 15, ego abata ozugbo!',
-    subtext: 'Wepụ ego na akaụntụ akụ gị n’enweghị nkwụsị ọ bụla — nwee onwe gị n’ụlọ akwụkwọ.'
-  },
-
-  // HAUSA
-  {
-    lang: 'hausa',
-    langLabel: 'Harshen Hausa',
-    langFlag: '🔵',
-    feature: 'Aikin Kawo Kaya',
-    featureIcon: '🛵',
-    hook: 'Don me zaka yi tafiya a banza a harabar makaranta?',
-    text: 'Dauki abinci ko sako zuwa dakin dalibai, kuma ka sami kudi mai kyau a kowace rana!',
-    subtext: 'Yi aiki a lokacin hutun karatu — juya lokacin ka zuwa kudi na gaske a cikin asusunka.'
-  },
-  {
-    lang: 'hausa',
-    langLabel: 'Harshen Hausa',
-    langFlag: '🔵',
-    feature: 'Custom Errands',
-    featureIcon: '🤝',
-    hook: 'Dalibi yana bukatar aikin gaggawa?',
-    text: 'Yi ciniki kai tsaye da dalibai, gudanar da aikin a saukake, kuma dukkan kyaututtuka naka ne!',
-    subtext: 'Sayi litattafai ko karbi kaya — babu wahala, kai ne mai sarrafa lokacin ka.'
-  },
-  {
-    lang: 'hausa',
-    langLabel: 'Harshen Hausa',
-    langFlag: '🔵',
-    feature: 'Meal Desk & Payout',
-    featureIcon: '🍱',
-    hook: 'Kuna son cire kudi nan da nan?',
-    text: 'Dauki abincin Meal Desk a dunkule, rarraba wa dalibai a saukake, sannan ka karbi kudin ka nan take!',
-    subtext: 'Cire kudin ka zuwa asusun banki a kowane lokaci ba tare da wani jinkiri ba.'
-  }
-]
-
-const ninjaLanguages = [
-  { id: 'all', label: 'All Vibes', flag: '🔥' },
-  { id: 'pidgin', label: 'Pidgin', flag: '🇳🇬' },
-  { id: 'yoruba', label: 'Yorùbá', flag: '🟢' },
-  { id: 'igbo', label: 'Igbo', flag: '🟡' },
-  { id: 'hausa', label: 'Hausa', flag: '🔵' },
-]
-
-const activeNinjaLang = ref('all')
-const currentNinjaPhraseIndex = ref(0)
-const typedNinjaText = ref('')
-const isNinjaDeleting = ref(false)
-let ninjaTypewriterTimeout: any = null
-
-const activeNinjaPhrases = computed(() => {
-  if (activeNinjaLang.value === 'all') return ninjaPhrases
-  return ninjaPhrases.filter(p => p.lang === activeNinjaLang.value)
-})
-
-const currentNinjaPhrase = computed<NinjaPhrase>(() => {
-  const list = activeNinjaPhrases.value
-  return list[currentNinjaPhraseIndex.value % list.length] || ninjaPhrases[0]
-})
-
-const selectNinjaLanguage = (langId: string) => {
-  activeNinjaLang.value = langId
-  currentNinjaPhraseIndex.value = 0
-  typedNinjaText.value = ''
-  isNinjaDeleting.value = false
-  if (ninjaTypewriterTimeout) clearTimeout(ninjaTypewriterTimeout)
-  runNinjaTypewriter()
-}
-
-const runNinjaTypewriter = () => {
-  const phrase = currentNinjaPhrase.value.text
-  const currentLen = typedNinjaText.value.length
-
-  if (!isNinjaDeleting.value) {
-    if (currentLen < phrase.length) {
-      typedNinjaText.value = phrase.slice(0, currentLen + 1)
-      ninjaTypewriterTimeout = setTimeout(runNinjaTypewriter, 28)
-    } else {
-      ninjaTypewriterTimeout = setTimeout(() => {
-        isNinjaDeleting.value = true
-        runNinjaTypewriter()
-      }, 2600)
-    }
-  } else {
-    if (currentLen > 0) {
-      typedNinjaText.value = phrase.slice(0, currentLen - 1)
-      ninjaTypewriterTimeout = setTimeout(runNinjaTypewriter, 16)
-    } else {
-      isNinjaDeleting.value = false
-      currentNinjaPhraseIndex.value = (currentNinjaPhraseIndex.value + 1) % activeNinjaPhrases.value.length
-      ninjaTypewriterTimeout = setTimeout(runNinjaTypewriter, 350)
-    }
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('scroll', handleScroll)
-  runNinjaTypewriter()
-})
-
-onMounted(() => {
-  heroHeadingTimer = setInterval(() => {
-    currentHeadingIndex.value = (currentHeadingIndex.value + 1) % heroHeadings.length
-  }, 3200)
-})
-
-onUnmounted(() => {
-  if (heroHeadingTimer) clearInterval(heroHeadingTimer)
-  window.removeEventListener('scroll', handleScroll)
-  if (ninjaTypewriterTimeout) clearTimeout(ninjaTypewriterTimeout)
-})
-
-// Data for Features Grid
-const toolkitFeatures = [
-  {
-    title: 'Ultra-Flexible Hours',
-    description: 'No shifts, no bosses. Turn on the app between classes to accept deliveries and turn it off when you need to study.',
-    icon: Clock
-  },
-  {
-    title: 'Instant Withdrawals',
-    description: 'Get paid for every delivery instantly. Withdraw your earnings straight to your bank account with zero waiting period.',
-    icon: Banknote
-  },
-  {
-    title: 'Zero Vehicle Required',
-    description: 'Most deliveries are within campus boundaries. Walk, skate, or cycle—deliver food using the method that suits your rhythm.',
-    icon: Footprints
-  },
-  {
-    title: 'Protected & Safe',
-    description: 'Only authorized students are part of our ecosystem, making deliveries safe and trustworthy across the campus.',
-    icon: ShieldCheck
-  }
-]
-
-// Data for Testimonials
-const successStories = [
-  { id: 1, quote: 'I make an extra 15k every week just by delivering food on my way back to the hostel from evening classes.', name: 'Daniel', level: '400L Engineering', image: 'https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=150&h=150&fit=crop' },
-  { id: 2, quote: 'The instant withdrawal is the real deal. I can easily sort out my data subscriptions and handouts without calling home.', name: 'Tobi', level: '200L Mass Comm', image: 'https://images.unsplash.com/photo-1506803682983-c38eb8c236e4?w=150&h=150&fit=crop' },
-  { id: 3, quote: 'It fits perfectly with my schedule. I just toggle my status to online whenever I am free and want to make quick cash.', name: 'Chidera', level: '300L Accounting', image: 'https://images.unsplash.com/photo-1544168190-79c15427015f?w=150&h=150&fit=crop' },
-  { id: 4, quote: 'Very safe because I am only delivering to my fellow students inside the campus. Plus, I don\'t even need a bike to start.', name: 'Fatima', level: '100L BioChem', image: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=150&h=150&fit=crop' },
-]
 </script>
 
 <style scoped>
-.outline-text {
-  -webkit-text-stroke: 1px white;
-  color: transparent;
-}
+.ninja-page { min-height: 100vh; background: #fdfcf9; color: #15100c; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
+.ninja-nav-wrap { position: relative; z-index: 40; padding: 24px 24px 0; }
+.ninja-nav { display: flex; align-items: center; gap: 40px; max-width: 1320px; margin: 0 auto; border-radius: 999px; background: #15100c; padding: 11px 14px 11px 28px; box-shadow: 0 10px 25px rgba(21,16,12,.12); }
+.ninja-brand img { display: block; width: 135px; height: auto; }
+.ninja-nav-links { display: flex; align-items: center; gap: 34px; margin-left: 90px; }
+.ninja-nav-links a { color: #f5f1ea; font-size: 12px; font-weight: 700; text-decoration: none; }
+.ninja-nav-links a:hover { color: #f26a2e; }
+.ninja-nav-cta { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; border: 2px solid #f26a2e; border-radius: 999px; background: #f26a2e; padding: 11px 19px; color: #15100c; font-size: 12px; font-weight: 900; text-decoration: none; }
+.ninja-burger { display: none; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: transparent; color: #fff; }
+.ninja-mobile-nav { display: none; }
 
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 1.5s ease-in-out;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+.ninja-hero { position: relative; padding: 50px 24px 0; background-image: radial-gradient(#dcd5ca 1px, transparent 1px); background-size: 21px 21px; }
+.ninja-hero-inner { display: grid; grid-template-columns: 1.03fr .97fr; align-items: center; max-width: 1320px; margin: 0 auto; min-height: 660px; }
+.ninja-hero-copy { max-width: 650px; }
+.ninja-active-pill { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 20px; border: 1px solid #f5c8a9; border-radius: 999px; background: #fff5ec; padding: 7px 12px; color: #b85721; font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ninja-active-pill span { width: 6px; height: 6px; border-radius: 999px; background: #f26a2e; }
+.ninja-hero h1 { margin: 0; font-size: clamp(64px, 7.8vw, 105px); font-weight: 900; line-height: .84; letter-spacing: -.075em; }
+.ninja-hero h1 em { display: block; color: #f26a2e; font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-style: italic; letter-spacing: -.065em; }
+.ninja-hero h2 { margin: 23px 0 0; color: #a94318; font-size: 21px; font-weight: 900; letter-spacing: -.025em; }
+.ninja-hero-copy > p { max-width: 560px; margin: 13px 0 0; color: #514b45; font-size: 14px; line-height: 1.62; }
+.ninja-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 23px; }
+.ninja-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 14px 20px; font-size: 11px; font-weight: 900; text-decoration: none; }
+.ninja-btn.is-orange { background: #f26a2e; color: #fff; }
+.ninja-btn.is-orange:hover { background: #d8561f; }
+.ninja-btn.is-dark { background: #15100c; color: #fff; }
+.ninja-btn.is-dark:hover { background: #2b211b; }
+.ninja-checks { display: flex; flex-wrap: wrap; gap: 9px 25px; margin: 25px 0 0; padding: 0; list-style: none; color: #5b564f; font-size: 10px; font-weight: 600; }
+.ninja-checks li { display: inline-flex; align-items: center; gap: 5px; }
+.ninja-checks svg { width: 14px; color: #3b9660; }
+.ninja-hero-art { position: relative; min-height: 490px; }
+.ninja-blob { position: absolute; inset: 10% 2% 4% 14%; display: grid; place-items: center; border: 10px solid #f26a2e; border-radius: 42% 58% 48% 52% / 45% 38% 62% 55%; background: #f6eee3; color: #9e9183; font-size: 11px; transform: rotate(7deg); }
+.ninja-credit { position: absolute; top: 7%; right: 2%; width: 245px; border-radius: 12px; background: #15100c; padding: 16px 19px; color: #fff; box-shadow: 0 15px 25px rgba(0,0,0,.18); }
+.ninja-credit-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.ninja-credit small { display: block; color: #b7a99a; font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+.ninja-credit i { color: #9b8f82; font-size: 7px; font-style: normal; }
+.ninja-credit b { display: block; margin-top: 5px; font-size: 13px; }
+.ninja-credit strong { display: block; margin-top: 3px; color: #35d366; font-size: 28px; letter-spacing: -.04em; }
+.ninja-daily { position: absolute; top: 44%; left: 0; width: 194px; border: 1px solid #e3dbd0; border-radius: 13px; background: #fffdf9; padding: 13px 15px; box-shadow: 0 12px 25px rgba(50,38,25,.1); }
+.ninja-daily strong { display: block; font-size: 17px; letter-spacing: -.03em; }
+.ninja-daily span { display: block; margin-top: 1px; color: #756b61; font-size: 9px; }
+.ninja-daily b { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: #299354; font-size: 9px; }
+.ninja-daily svg { width: 12px; }
+.ninja-active { position: absolute; right: 9%; bottom: 11%; display: flex; align-items: center; gap: 5px; border-radius: 999px; background: #fff; padding: 8px 11px; color: #15100c; font-size: 9px; font-weight: 800; box-shadow: 0 8px 18px rgba(0,0,0,.1); }
+.ninja-active > span { width: 6px; height: 6px; border-radius: 999px; background: #29ad5b; }
+
+.ninja-marquee { position: relative; z-index: 2; width: calc(100% + 60px); margin-left: -30px; overflow: hidden; white-space: nowrap; }
+.ninja-marquee.is-dark { transform: rotate(-1.5deg); background: #15100c; color: #fff; padding: 10px 0; }
+.ninja-marquee.is-orange { transform: rotate(-1.5deg); margin-top: -3px; background: #f26a2e; color: #15100c; padding: 10px 0; }
+.ninja-marquee div { display: flex; align-items: center; justify-content: center; gap: 31px; width: max-content; margin: 0 auto; padding: 0 30px; }
+.ninja-marquee span { font-size: 19px; font-weight: 900; letter-spacing: -.04em; }
+.ninja-marquee b { font-size: 18px; color: #f26a2e; }
+.ninja-marquee.is-orange b { color: #fff; }
+
+.ninja-trust { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; max-width: 1320px; margin: 40px auto 45px; border-radius: 19px; background: #15100c; padding: 22px 26px; color: #fff; }
+.ninja-trust > div { display: flex; align-items: center; gap: 13px; padding: 0 18px; border-right: 1px solid rgba(255,255,255,.14); }
+.ninja-trust > div:last-child { border: 0; }
+.ninja-trust-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; background: #5b2a17; color: #f26a2e; }
+.ninja-trust-icon svg { width: 17px; }
+.ninja-trust p { margin: 0; }
+.ninja-trust b { display: block; font-size: 11px; font-weight: 900; }
+.ninja-trust small { display: block; margin-top: 2px; color: #a99e93; font-size: 8px; }
+
+.ninja-how { padding: 72px 24px 70px; background: #fdfcf9; background-image: radial-gradient(#dcd5ca 1px, transparent 1px); background-size: 21px 21px; }
+.ninja-kicker { color: #9f4920; text-align: center; font-size: 8px; font-weight: 900; letter-spacing: .17em; }
+.ninja-how h2 { margin: 10px 0 36px; text-align: center; font-size: clamp(44px, 5.5vw, 76px); font-weight: 900; letter-spacing: -.07em; line-height: .9; }
+.ninja-how h2 em { color: #f26a2e; font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-style: italic; letter-spacing: -.06em; }
+.ninja-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1220px; margin: 0 auto; }
+.ninja-steps article { display: flex; flex-direction: column; min-height: 260px; border: 1px solid #e4dbd0; border-radius: 20px; background: #fffdf9; padding: 29px; }
+.ninja-step-head { display: flex; align-items: center; gap: 15px; }
+.ninja-step-head span { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 999px; background: #f26a2e; color: #fff; font-family: Georgia, serif; font-size: 24px; font-style: italic; }
+.ninja-step-head h3 { margin: 0; font-size: 25px; font-weight: 900; letter-spacing: -.04em; }
+.ninja-steps article > p { margin: 14px 0 0; color: #5c554e; font-size: 13px; line-height: 1.55; }
+.ninja-online { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; border-radius: 9px; background: #f7f0e7; padding: 12px 14px; font-size: 10px; }
+.ninja-online i, .ninja-toggle-row i { display: flex; align-items: center; justify-content: flex-end; width: 36px; height: 19px; border-radius: 999px; background: #2fc267; padding: 2px; }
+.ninja-online i span, .ninja-toggle-row i span { display: block; width: 15px; height: 15px; border-radius: 999px; background: #fff; }
+.ninja-run-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.ninja-run-tags b, .ninja-run-tags span { border: 1px solid #15100c; border-radius: 999px; padding: 8px 13px; font-size: 9px; font-weight: 800; }
+.ninja-run-tags b { background: #15100c; color: #fff; }
+.ninja-steps article > small { margin-top: 7px; color: #b34d21; font-size: 9px; font-weight: 800; }
+.ninja-cash { margin-top: auto; border-radius: 11px; background: #15100c; padding: 13px 15px; color: #fff; }
+.ninja-cash div { display: flex; justify-content: space-between; color: #aca093; font-size: 7px; letter-spacing: .04em; }
+.ninja-cash div small { font-weight: 800; }
+.ninja-cash div i { font-style: normal; }
+.ninja-cash strong { display: block; margin-top: 2px; color: #2dd267; font-size: 25px; letter-spacing: -.04em; }
+.ninja-cash > span { color: #e6d9cd; font-size: 8px; }
+
+.ninja-toolkit { padding: 65px 24px 70px; background: #fdfcf9; background-image: radial-gradient(#ddd7cd 1px, transparent 1px); background-size: 21px 21px; }
+.ninja-toolkit-pill { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; margin: 0 auto 12px; border-radius: 999px; background: #e9faec; padding: 7px 12px; color: #237a43; font-size: 9px; font-weight: 800; }
+.ninja-toolkit h2 { margin: 0; text-align: center; font-size: clamp(44px, 5.5vw, 76px); line-height: .9; font-weight: 900; letter-spacing: -.07em; }
+.ninja-toolkit h2 em { color: #f26a2e; font-family: Georgia, serif; font-weight: 500; font-style: italic; letter-spacing: -.06em; }
+.ninja-toolkit-lead { max-width: 590px; margin: 18px auto 32px; color: #615a53; text-align: center; font-size: 13px; line-height: 1.5; }
+.ninja-tool-grid { display: grid; grid-template-columns: 1fr 1.65fr; gap: 16px; max-width: 1280px; margin: 0 auto; }
+.ninja-tool-grid article { border: 1px solid #e4dbd0; border-radius: 20px; background: #fffdf9; padding: 28px; }
+.ninja-tool-grid article.is-dark { background: #15100c; color: #fff; border-color: #15100c; }
+.ninja-tool-grid article.is-peach { background: #fff4e9; }
+.ninja-tool-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 19px; border-radius: 11px; background: #fff1df; color: #15100c; }
+.ninja-tool-icon svg { width: 19px; }
+.ninja-tool-icon.is-dark { background: #5d2d19; color: #f26a2e; }
+.ninja-tool-icon.is-peach { background: #fffdf9; }
+.ninja-tool-icon.is-mint { background: #e9faec; color: #2f8a4c; }
+.ninja-tool-grid h3 { margin: 0; font-size: 27px; font-weight: 900; letter-spacing: -.05em; }
+.ninja-tool-grid p { max-width: 520px; margin: 10px 0 0; color: #5e574f; font-size: 12px; line-height: 1.6; }
+.ninja-tool-grid .is-dark p { color: #bbae9f; }
+.ninja-tool-grid article.is-flex { grid-row: span 1; }
+.ninja-tool-grid article.is-dark { grid-column: 2; grid-row: 1; }
+.ninja-tool-grid article.is-peach { grid-column: 1; }
+.ninja-tool-grid article.is-safe { grid-column: 2; }
+.ninja-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 19px; border-radius: 8px; padding: 10px 12px; background: #f7f0e7; font-size: 9px; }
+.ninja-toggle-row.is-off { margin-top: 8px; background: #f3ede5; color: #8b8075; }
+.ninja-toggle-row i { background: #ddd2c5; }
+.ninja-toggle-row i.is-on { background: #2fc267; }
+.ninja-withdraw { display: grid; grid-template-columns: 1.15fr .85fr; gap: 9px; margin-top: 36px; }
+.ninja-credit-mini, .ninja-withdraw-btn { border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: #211a16; padding: 14px; }
+.ninja-credit-mini div { display: flex; justify-content: space-between; color: #a39689; font-size: 7px; }
+.ninja-credit-mini strong { display: block; color: #2ed36a; font-size: 24px; }
+.ninja-withdraw-btn { display: flex; align-items: center; gap: 9px; }
+.ninja-withdraw-btn svg { width: 22px; color: #f26a2e; }
+.ninja-withdraw-btn p { margin: 0; }
+.ninja-withdraw-btn b { display: block; font-size: 10px; }
+.ninja-withdraw-btn small { display: block; margin-top: 2px; color: #a39689; font-size: 8px; }
+.ninja-modes { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+.ninja-modes span { border: 1px solid #e5d9cc; border-radius: 999px; background: #fffdf9; padding: 8px 12px; font-size: 10px; font-weight: 800; }
+.ninja-safe-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 20px; border-radius: 999px; background: #e9faec; padding: 8px 11px; color: #237a43; font-size: 9px; font-weight: 800; }
+.ninja-safe-pill svg { width: 14px; }
+
+.ninja-love { padding: 60px 24px 68px; background: #fdfcf9; background-image: radial-gradient(#ddd7cd 1px, transparent 1px); background-size: 21px 21px; }
+.ninja-love h2 { margin: 0; text-align: center; font-size: clamp(38px, 5vw, 69px); line-height: .95; font-weight: 900; letter-spacing: -.07em; }
+.ninja-love h2 em { color: #f26a2e; font-family: Georgia, serif; font-weight: 500; font-style: italic; letter-spacing: -.06em; }
+.ninja-love > p { margin: 11px 0 28px; text-align: center; color: #6d645c; font-size: 11px; }
+.ninja-testimonials { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; max-width: 1280px; margin: 0 auto; }
+.ninja-testimonials article { border: 1px solid #e4dbd0; border-radius: 18px; background: #fffdf9; padding: 24px; }
+.ninja-testimonials article > svg { color: #f26a2e; opacity: .55; }
+.ninja-testimonials article > p { margin: 16px 0 25px; color: #19130f; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.ninja-testimonials article.is-feature { grid-row: span 2; display: flex; flex-direction: column; background: #f26a2e; color: #fff; border-color: #f26a2e; }
+.ninja-testimonials article.is-feature > strong { font-family: Georgia, serif; font-size: 78px; font-style: italic; font-weight: 500; line-height: .8; }
+.ninja-testimonials article.is-feature > small { margin-top: 10px; font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.ninja-testimonials article.is-feature > p { margin: 20px 0 auto; color: #fff; font-size: 17px; font-weight: 900; }
+.ninja-testimonials article.is-wide { grid-column: 2 / 4; }
+.ninja-person { display: flex; align-items: center; gap: 8px; }
+.ninja-person > span { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 999px; background: #f7eee5; color: #a54921; font-size: 11px; font-weight: 900; }
+.ninja-person p { margin: 0; }
+.ninja-person b { display: block; font-size: 10px; }
+.ninja-person small { display: block; margin-top: 2px; color: #a09283; font-size: 7px; font-weight: 800; }
+.ninja-testimonials .is-feature .ninja-person { margin-top: 30px; }
+.ninja-testimonials .is-feature .ninja-person > span { background: #fff; }
+.ninja-testimonials .is-feature .ninja-person small { color: rgba(255,255,255,.75); }
+
+.ninja-cta-wrap { padding: 0 20px 30px; background: #fdfcf9; }
+.ninja-cta { position: relative; overflow: hidden; max-width: 1280px; margin: 0 auto; border-radius: 24px; background: #15100c; padding: 55px 24px; color: #fff; text-align: center; }
+.ninja-cta-watermark { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.035); font-size: 190px; font-weight: 900; letter-spacing: -.08em; white-space: nowrap; user-select: none; }
+.ninja-cta h2, .ninja-cta p, .ninja-cta .ninja-btn { position: relative; z-index: 1; }
+.ninja-cta h2 { margin: 0; font-size: clamp(36px, 5vw, 66px); line-height: .92; font-weight: 900; letter-spacing: -.07em; }
+.ninja-cta h2 em { color: #f26a2e; font-family: Georgia, serif; font-weight: 500; font-style: italic; }
+.ninja-cta p { margin: 14px 0 22px; color: #d0c5ba; font-size: 12px; }
+.ninja-cta .ninja-btn { display: inline-flex; }
+
+.ninja-footer { background: #15100c; padding: 35px 24px 22px; color: #fff; }
+.ninja-footer-main { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.15fr; gap: 35px; max-width: 1280px; margin: 0 auto; padding-bottom: 28px; border-bottom: 1px solid rgba(255,255,255,.13); }
+.ninja-footer-brand { display: flex; align-items: center; gap: 9px; }
+.ninja-footer-brand span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #f26a2e; color: #15100c; }
+.ninja-footer-brand b { font-size: 16px; font-weight: 900; }
+.ninja-footer-main > div > p { max-width: 285px; margin: 12px 0 0; color: #b1a499; font-size: 10px; line-height: 1.55; }
+.ninja-footer-main small { display: block; margin-bottom: 12px; color: #e2763e; font-size: 7px; font-weight: 900; letter-spacing: .15em; }
+.ninja-footer-main a { display: block; margin: 10px 0; color: #e3d9ce; font-size: 10px; font-weight: 700; text-decoration: none; }
+.ninja-footer-main a:hover { color: #f26a2e; }
+.ninja-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; max-width: 1280px; margin: 15px auto 0; color: #8d8176; font-size: 8px; }
+.ninja-footer-bottom b { color: #c8beb4; }
+
+@media (max-width: 900px) {
+  .ninja-nav-wrap { padding: 13px 12px 0; }
+  .ninja-nav { padding: 8px 9px 8px 16px; gap: 10px; }
+  .ninja-brand img { width: 105px; }
+  .ninja-nav-links { display: none; }
+  .ninja-nav-cta { padding: 9px 13px; font-size: 10px; }
+  .ninja-burger { display: grid; }
+  .ninja-nav-cta { margin-left: auto; }
+  .ninja-mobile-nav { position: absolute; top: 62px; left: 12px; right: 12px; display: grid; gap: 1px; border-radius: 14px; background: #fffdf9; padding: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.14); }
+  .ninja-mobile-nav a { padding: 10px; color: #15100c; font-size: 12px; font-weight: 800; text-decoration: none; }
+  .ninja-hero { padding: 44px 16px 0; }
+  .ninja-hero-inner { display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
+  .ninja-hero-copy { max-width: 100%; }
+  .ninja-hero h1 { font-size: clamp(56px, 15vw, 82px); }
+  .ninja-hero h2 { font-size: 20px; }
+  .ninja-hero-copy > p { font-size: 13px; }
+  .ninja-hero-actions { flex-direction: column; }
+  .ninja-btn { width: 100%; }
+  .ninja-checks { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .ninja-hero-art { min-height: 390px; margin-top: 20px; }
+  .ninja-blob { inset: 8% 1% 2% 1%; }
+  .ninja-credit { top: 0; right: 2%; width: 210px; }
+  .ninja-daily { top: 48%; left: 5%; }
+  .ninja-active { right: 8%; bottom: 8%; }
+  .ninja-marquee { width: calc(100% + 30px); margin-left: -15px; }
+  .ninja-marquee div { justify-content: flex-start; gap: 24px; }
+  .ninja-marquee span { font-size: 16px; }
+  .ninja-trust { grid-template-columns: 1fr 1fr; gap: 18px 0; margin: 25px 0 0; border-radius: 14px; padding: 20px 10px; }
+  .ninja-trust > div { border-right: 0; padding: 0 10px; }
+  .ninja-how, .ninja-toolkit, .ninja-love { padding-left: 16px; padding-right: 16px; }
+  .ninja-how h2, .ninja-toolkit h2 { font-size: 48px; }
+  .ninja-steps { grid-template-columns: 1fr; gap: 12px; }
+  .ninja-steps article { min-height: 215px; padding: 22px; }
+  .ninja-tool-grid { grid-template-columns: 1fr; }
+  .ninja-tool-grid article, .ninja-tool-grid article.is-dark, .ninja-tool-grid article.is-peach, .ninja-tool-grid article.is-safe { grid-column: auto; grid-row: auto; }
+  .ninja-tool-grid h3 { font-size: 25px; }
+  .ninja-withdraw { grid-template-columns: 1fr 1fr; }
+  .ninja-testimonials { grid-template-columns: 1fr; }
+  .ninja-testimonials article.is-feature, .ninja-testimonials article.is-wide { grid-column: auto; grid-row: auto; }
+  .ninja-testimonials article.is-feature { min-height: 360px; }
+  .ninja-cta { padding: 42px 18px; }
+  .ninja-cta-watermark { font-size: 120px; }
+  .ninja-footer { padding: 27px 16px 18px; }
+  .ninja-footer-main { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .ninja-footer-main > div:first-child { grid-column: 1 / -1; }
+  .ninja-footer-bottom { flex-direction: column; }
 }
 </style>
