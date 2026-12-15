@@ -62,7 +62,6 @@
         <div class="ninja-dots" aria-hidden="true" />
         <div class="ninja-hero-inner">
           <div class="ninja-hero-copy">
-            <div class="ninja-active-pill"><span /> Active at UNILAG, LASU, YABATECH &amp; FUTA</div>
             <h1>Erranders for<br />Campus<br /><em>Ninjas.</em></h1>
             <h2>Pick up from any campus vendor</h2>
             <p>Why trek across campus empty-handed? Deliver food packages and urgent items for students along your normal path. Flexible schedule, zero boss, and instant 24/7 bank payouts.</p>
@@ -225,8 +224,6 @@ useHead({
 .ninja-hero { position: relative; padding: 50px 24px 0; background-image: radial-gradient(#dcd5ca 1px, transparent 1px); background-size: 21px 21px; }
 .ninja-hero-inner { display: grid; grid-template-columns: 1.03fr .97fr; align-items: center; max-width: 1320px; margin: 0 auto; min-height: 660px; }
 .ninja-hero-copy { max-width: 650px; }
-.ninja-active-pill { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 20px; border: 1px solid #f5c8a9; border-radius: 999px; background: #fff5ec; padding: 7px 12px; color: #b85721; font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.ninja-active-pill span { width: 6px; height: 6px; border-radius: 999px; background: #f26a2e; }
 .ninja-hero h1 { margin: 0; font-size: clamp(64px, 7.8vw, 105px); font-weight: 900; line-height: .84; letter-spacing: -.075em; }
 .ninja-hero h1 em { display: block; color: #f26a2e; font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-style: italic; letter-spacing: -.065em; }
 .ninja-hero h2 { margin: 23px 0 0; color: #a94318; font-size: 21px; font-weight: 900; letter-spacing: -.025em; }

@@ -45,7 +45,7 @@ export const auth_api = {
     return GATEWAY_ENDPOINT_WITH_AUTH.put('/users/me/fcm-token', payload);
   },
 
-  firebaseLogin: (payload: { idToken: string; role?: string; isSignUp?: boolean }) => {
+  firebaseLogin: (payload: { idToken: string; role?: string; isSignUp?: boolean; institution?: string; school?: string }) => {
     return GATEWAY_ENDPOINT.post('/auth/firebase', payload);
   },
 

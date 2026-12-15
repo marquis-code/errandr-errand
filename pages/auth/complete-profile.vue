@@ -60,7 +60,7 @@ definePageMeta({ layout: false })
 useHead({ title: 'Complete Profile - Errandr' })
 
 const { showToast } = useCustomToast()
-const { setUser } = useUser()
+const { setUser, user } = useUser()
 
 const error = ref('')
 const loading = ref(false)
@@ -79,6 +79,9 @@ onMounted(async () => {
       value: inst._id,
       shortName: inst.shortName || inst.name
     }))
+    const signupCampus = (user.value as any)?.institution
+    const campusId = typeof signupCampus === 'object' ? signupCampus?._id : signupCampus
+    if (campusId && !form.institution) form.institution = campusId
   } catch (e) {}
 })
 

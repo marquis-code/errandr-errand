@@ -27,6 +27,32 @@
             </div>
             <UiAnimatedInput v-model="form.email" type="email" label="Email Address" required />
             <UiAnimatedInput v-model="form.phone" type="tel" label="Phone Number" required />
+
+            <div class="space-y-1.5">
+              <label class="text-sm font-bold text-gray-700">Campus / Institution <span class="text-[#FF5C1A]">*</span></label>
+              <select
+                v-model="form.institution"
+                required
+                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-900 outline-none focus:border-[#FF5C1A] focus:ring-2 focus:ring-[#FF5C1A]/10 transition-all"
+              >
+                <option value="" disabled>Choose your campus</option>
+                <option v-for="inst in institutions" :key="inst._id" :value="inst._id">
+                  {{ inst.name }}{{ inst.shortName ? ` (${inst.shortName})` : '' }}
+                </option>
+                <option value="other">My campus isn't listed — add it</option>
+              </select>
+              <p v-if="loadingInstitutions" class="text-[11px] font-medium text-gray-400">Loading campuses…</p>
+              <p v-else-if="!institutions.length" class="text-[11px] font-medium text-amber-600">Couldn't load the campus list. Choose “My campus isn't listed” to add yours.</p>
+            </div>
+
+            <UiAnimatedInput
+              v-if="form.institution === 'other'"
+              v-model="form.school"
+              type="text"
+              label="Enter your institution"
+              placeholder="e.g. University of Lagos"
+              required
+            />
             <UiAnimatedInput v-model="form.password" type="password" label="Password" required minlength="6" />
 
             <button type="submit" :disabled="loading"
@@ -82,8 +108,9 @@
 
 <script setup lang="ts">
 import { Loader2, AlertCircle } from 'lucide-vue-next'
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useAuth } from '@/composables/modules/auth'
+import { institutions_api } from '@/api_factory/modules/institutions'
 
 definePageMeta({ layout: false })
 useHead({ title: 'Become a Rider - Errandr' })
@@ -97,13 +124,49 @@ const form = reactive({
   email: '',
   phone: '',
   password: '',
+  institution: '',
+  school: '',
   role: 'errander'
 })
 
+const institutions = ref<any[]>([])
+const loadingInstitutions = ref(true)
+
+onMounted(async () => {
+  try {
+    const res: any = await institutions_api.list()
+    institutions.value = res?.data || []
+  } catch {
+    institutions.value = []
+  } finally {
+    loadingInstitutions.value = false
+  }
+})
+
+const validateCampus = () => {
+  if (!form.institution) {
+    error.value = 'Please choose your campus or institution.'
+    return false
+  }
+  if (form.institution === 'other' && form.school.trim().length < 2) {
+    error.value = 'Enter the name of your institution.'
+    return false
+  }
+  return true
+}
+
+const signupCampus = () => {
+  if (form.institution === 'other') return { institution: undefined, school: form.school.trim() }
+  const selected = institutions.value.find((inst: any) => inst._id === form.institution)
+  return { institution: form.institution, school: selected?.name || '' }
+}
+
 const handleEmailSignup = async () => {
   error.value = ''
+  if (!validateCampus()) return
   try {
-    await register(form)
+    const campus = signupCampus()
+    await register({ ...form, ...campus })
     navigateTo('/auth/complete-profile')
   } catch (e: any) {
     const rawMsg = e?.data?.message || e?.response?.data?.message || e?.message || 'Signup failed. Please try again.'
@@ -113,8 +176,10 @@ const handleEmailSignup = async () => {
 
 const handleGoogleSignup = async () => {
   error.value = ''
+  if (!validateCampus()) return
   try {
-    await firebaseLogin({ redirect: false, isSignUp: true, role: 'errander' })
+    const campus = signupCampus()
+    await firebaseLogin({ redirect: false, isSignUp: true, role: 'errander', ...campus })
     // After Google signup, always redirect to complete-profile to fill remaining info
     navigateTo('/auth/complete-profile')
   } catch (e: any) {
