@@ -29,18 +29,13 @@
             <UiAnimatedInput v-model="form.phone" type="tel" label="Phone Number" required />
 
             <div class="space-y-1.5">
-              <label class="text-sm font-bold text-gray-700">Campus / Institution <span class="text-[#FF5C1A]">*</span></label>
-              <select
+              <UiSelectInput
                 v-model="form.institution"
-                required
-                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-900 outline-none focus:border-[#FF5C1A] focus:ring-2 focus:ring-[#FF5C1A]/10 transition-all"
-              >
-                <option value="" disabled>Choose your campus</option>
-                <option v-for="inst in institutions" :key="inst._id" :value="inst._id">
-                  {{ inst.name }}{{ inst.shortName ? ` (${inst.shortName})` : '' }}
-                </option>
-                <option value="other">My campus isn't listed — add it</option>
-              </select>
+                label="Campus / Institution *"
+                :options="campusOptions"
+                placeholder="Search for your campus..."
+                search-placeholder="Search campuses..."
+              />
               <p v-if="loadingInstitutions" class="text-[11px] font-medium text-gray-400">Loading campuses…</p>
               <p v-else-if="!institutions.length" class="text-[11px] font-medium text-amber-600">Couldn't load the campus list. Choose “My campus isn't listed” to add yours.</p>
             </div>
@@ -108,7 +103,7 @@
 
 <script setup lang="ts">
 import { Loader2, AlertCircle } from 'lucide-vue-next'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useAuth } from '@/composables/modules/auth'
 import { institutions_api } from '@/api_factory/modules/institutions'
 
@@ -131,6 +126,14 @@ const form = reactive({
 
 const institutions = ref<any[]>([])
 const loadingInstitutions = ref(true)
+
+const campusOptions = computed(() => [
+  ...institutions.value.map((inst: any) => ({
+    label: `${inst.name}${inst.shortName ? ` (${inst.shortName})` : ''}`,
+    value: inst._id,
+  })),
+  { label: "My campus isn't listed — add it", value: 'other', pinned: true },
+])
 
 onMounted(async () => {
   try {

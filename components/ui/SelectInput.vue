@@ -56,7 +56,7 @@
                 ref="searchInputRef"
                 v-model="searchQuery"
                 type="text"
-                placeholder="Search..."
+                :placeholder="searchPlaceholder"
                 class="w-full pl-9 pr-3 py-3 border-[0.5px] border-gray-300 rounded-lg focus:border-[0.5px] focus:border-[#3BAB22] outline-none text-base"
                 @click.stop
               />
@@ -108,6 +108,7 @@
     label: string
     options?: Array<string | { label?: string, value?: string, name?: string, code?: string, [key: string]: any }>
     placeholder?: string
+    searchPlaceholder?: string
     disabled?: boolean
     errorMessage?: string
     showError?: boolean
@@ -118,6 +119,7 @@
     modelValue: '',
     options: () => [],
     placeholder: '',
+    searchPlaceholder: 'Search options...',
     disabled: false,
     errorMessage: '',
     showError: true,
@@ -208,16 +210,15 @@
   })
   
   // Filter options based on search query
+  const isPinned = (option: any) => typeof option === 'object' && option?.pinned === true
+
   const filteredOptions = computed(() => {
-    if (!searchQuery.value.trim()) {
-      return props.options
-    }
-    
+    const pinned = props.options.filter(isPinned)
+    const regular = props.options.filter((option) => !isPinned(option))
+    if (!searchQuery.value.trim()) return [...regular, ...pinned]
     const query = searchQuery.value.toLowerCase()
-    return props.options.filter((option) => {
-      const label = getLabel(option).toLowerCase()
-      return label.includes(query)
-    })
+    const matches = regular.filter((option) => getLabel(option).toLowerCase().includes(query))
+    return [...matches, ...pinned]
   })
   
   const roundedClasses = computed(() => {
