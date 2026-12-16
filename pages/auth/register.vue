@@ -45,7 +45,6 @@
               v-model="form.school"
               type="text"
               label="Enter your institution"
-              placeholder="e.g. University of Lagos"
               required
             />
             <UiAnimatedInput v-model="form.password" type="password" label="Password" required minlength="6" />
