@@ -33,7 +33,6 @@
                 v-model="form.institution"
                 label="Campus / Institution *"
                 :options="campusOptions"
-                placeholder="Search for your campus..."
                 search-placeholder="Search campuses..."
               />
               <p v-if="loadingInstitutions" class="text-[11px] font-medium text-gray-400">Loading campuses…</p>
