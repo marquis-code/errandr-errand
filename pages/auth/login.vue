@@ -48,7 +48,7 @@
               </div>
             </div>
 
-            <button type="submit" :disabled="loading"
+            <button type="submit" :disabled="loading || !canSubmitLogin"
               class="w-full py-3 bg-[#FF5C1A] hover:bg-[#E54D12] text-white rounded-xl flex items-center justify-center gap-3 font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] shadow-sm">
               <Loader2 v-if="loading" class="animate-spin w-4 h-4" />
               {{ loading ? 'signing in...' : 'Sign in' }}
@@ -100,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { Loader2, AlertCircle } from 'lucide-vue-next'
 import { useAuth } from '@/composables/modules/auth'
 import { useUser } from '@/composables/modules/auth/user'
@@ -119,6 +119,8 @@ const validationErrors = reactive({
   email: '',
   password: ''
 })
+
+const canSubmitLogin = computed(() => email.value.trim().length > 0 && password.value.length > 0)
 
 onMounted(() => {
   if (isLoggedIn.value) {
