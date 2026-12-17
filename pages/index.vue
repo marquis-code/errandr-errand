@@ -8,8 +8,20 @@
           <a href="#how">How it works</a>
           <a href="#earnings">Earnings</a>
         </div>
-        <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-nav-cta">Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
-        <button type="button" class="ninja-burger" aria-label="Open menu" @click="mobileNav = !mobileNav"><MenuIcon class="h-5 w-5" /></button>
+        <div class="ninja-nav-actions">
+          <template v-if="isLoggedIn">
+            <div class="ninja-nav-user">
+              <span class="ninja-nav-avatar">{{ riderInitial }}</span>
+              <span class="ninja-nav-user-copy"><strong>{{ riderName }}</strong><small>Signed in</small></span>
+            </div>
+            <NuxtLink to="/dashboard" class="ninja-nav-cta">Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
+          </template>
+          <template v-else>
+            <NuxtLink to="/auth/login" class="ninja-nav-login">Log in</NuxtLink>
+            <NuxtLink to="/auth/register" class="ninja-nav-cta">Join as Ninja <ArrowRight class="h-4 w-4" /></NuxtLink>
+          </template>
+          <button type="button" class="ninja-burger" aria-label="Open menu" @click="mobileNav = !mobileNav"><MenuIcon class="h-5 w-5" /></button>
+        </div>
       </nav>
       <Teleport to="body">
         <Transition name="nm-fade">
@@ -66,7 +78,7 @@
             <h2>Pick up from any campus vendor</h2>
             <p>Why trek across campus empty-handed? Deliver food packages and urgent items for students along your normal path. Flexible schedule, zero boss, and instant 24/7 bank payouts.</p>
             <div class="ninja-hero-actions">
-              <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">Enter Ninja Dashboard <ArrowRight class="h-4 w-4" /></NuxtLink>
+              <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">{{ isLoggedIn ? 'Enter Ninja Dashboard' : 'Join the Fleet' }} <ArrowRight class="h-4 w-4" /></NuxtLink>
               <a href="#how" class="ninja-btn is-dark">How Ninja Hustle Works <ArrowRight class="h-4 w-4" /></a>
             </div>
             <ul class="ninja-checks">
@@ -174,7 +186,7 @@
           <span class="ninja-cta-watermark">Start Earning</span>
           <h2>Ready to turn your<br /><em>commute into cash?</em></h2>
           <p>Join thousands of successful student riders on Erranders today.</p>
-          <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">Join the Fleet <ArrowRight class="h-4 w-4" /></NuxtLink>
+          <NuxtLink :to="isLoggedIn ? '/dashboard' : '/auth/register'" class="ninja-btn is-orange">{{ isLoggedIn ? 'Open Ninja Dashboard' : 'Join the Fleet' }} <ArrowRight class="h-4 w-4" /></NuxtLink>
         </div>
       </section>
     </main>
@@ -217,7 +229,15 @@ useHead({
 .ninja-nav-links { display: flex; align-items: center; gap: 34px; margin-left: 90px; }
 .ninja-nav-links a { color: #f5f1ea; font-size: 12px; font-weight: 700; text-decoration: none; }
 .ninja-nav-links a:hover { color: #f26a2e; }
-.ninja-nav-cta { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; border: 2px solid #f26a2e; border-radius: 999px; background: #f26a2e; padding: 11px 19px; color: #15100c; font-size: 12px; font-weight: 900; text-decoration: none; }
+.ninja-nav-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.ninja-nav-user { display: flex; align-items: center; gap: 9px; color: #fff; min-width: 0; }
+.ninja-nav-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 999px; background: #5b2a17; color: #f26a2e; font-size: 12px; font-weight: 900; }
+.ninja-nav-user-copy { display: flex; flex-direction: column; min-width: 0; max-width: 150px; line-height: 1.15; }
+.ninja-nav-user-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; }
+.ninja-nav-user-copy small { margin-top: 2px; color: #a99e93; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.ninja-nav-login { display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 10px 16px; color: #fff; font-size: 11px; font-weight: 800; text-decoration: none; transition: border-color .15s ease, color .15s ease; }
+.ninja-nav-login:hover { border-color: #f26a2e; color: #f26a2e; }
+.ninja-nav-cta { display: inline-flex; align-items: center; gap: 9px; border: 2px solid #f26a2e; border-radius: 999px; background: #f26a2e; padding: 11px 19px; color: #15100c; font-size: 12px; font-weight: 900; text-decoration: none; }
 .ninja-burger { display: none; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: transparent; color: #fff; }
 .ninja-mobile-nav { display: none; }
 
@@ -383,9 +403,11 @@ useHead({
   .ninja-nav { padding: 8px 9px 8px 16px; gap: 10px; }
   .ninja-brand img { width: 105px; }
   .ninja-nav-links { display: none; }
+  .ninja-nav-actions { margin-left: auto; gap: 7px; }
   .ninja-nav-cta { padding: 9px 13px; font-size: 10px; }
   .ninja-burger { display: grid; }
-  .ninja-nav-cta { margin-left: auto; }
+  .ninja-nav-login { display: none; }
+  .ninja-nav-user-copy { display: none; }
   .ninja-mobile-nav { position: absolute; top: 62px; left: 12px; right: 12px; display: grid; gap: 1px; border-radius: 14px; background: #fffdf9; padding: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.14); }
   .ninja-mobile-nav a { padding: 10px; color: #15100c; font-size: 12px; font-weight: 800; text-decoration: none; }
   .ninja-hero { padding: 44px 16px 0; }
