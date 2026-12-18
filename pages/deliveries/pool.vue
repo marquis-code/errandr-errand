@@ -65,7 +65,10 @@
                 <template v-else>{{ order.storeCount > 1 ? `${order.storeCount} stores` : (order.vendor?.storeName || 'Store order') }}</template>
               </span>
             </div>
-            <p class="card-clock">{{ formatTime(order.createdAt) }}</p>
+            <div class="text-right">
+              <p class="card-clock">{{ formatTime(order.createdAt) }}</p>
+              <p v-if="orderAgeLabel(order)" class="mt-0.5 text-[9px] font-black" :class="staleClass(order)">{{ orderAgeLabel(order) }} old</p>
+            </div>
           </header>
 
           <!-- The number a rider looks for first -->
@@ -184,8 +187,9 @@
                       <span v-if="order.status === 'interception_pending'" class="text-[9px] font-bold  text-purple-700 uppercase bg-purple-50 px-2 py-0.5 rounded border border-purple-200 animate-pulse">🤝 HAND-OFF</span>
                       <span v-if="order.locationType === 'outside_campus'" class="text-[9px] font-bold  text-blue-700 uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-200">📍 Far Off-Campus</span>
                       <span v-if="order.locationType === 'campus_environs'" class="text-[9px] font-bold  text-indigo-700 uppercase bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">📍 Campus Environs</span>
-                      <span class="text-[9px] font-bold text-gray-400 flex items-center gap-1">
+                      <span class="text-[9px] font-bold flex items-center gap-1" :class="staleClass(order) || 'text-gray-400'">
                         <Clock class="w-2.5 h-2.5" /> {{ formatTime(order.createdAt) }}
+                        <span v-if="orderAgeLabel(order)">· {{ orderAgeLabel(order) }} old</span>
                       </span>
                     </div>
                     <div class="mt-2 p-2 bg-gray-50/70 rounded-lg border border-gray-50/50">
@@ -1100,6 +1104,26 @@ const formatTime = (date: string) => {
   if (!date) return ''
   const d = new Date(date)
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+const orderAgeLabel = (order: any) => {
+  if (!order?.createdAt) return ''
+  const ms = Date.now() - new Date(order.createdAt).getTime()
+  if (!Number.isFinite(ms) || ms < 0) return ''
+  const minutes = Math.floor(ms / 60000)
+  if (minutes < 60) return `${Math.max(1, minutes)}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h`
+}
+
+const staleClass = (order: any) => {
+  if (!order?.createdAt) return ''
+  const ms = Date.now() - new Date(order.createdAt).getTime()
+  if (ms >= 24 * 60 * 60 * 1000) return 'text-rose-600'
+  if (ms >= 2 * 60 * 60 * 1000) return 'text-amber-600'
+  return ''
 }
 
 // Real-time handling

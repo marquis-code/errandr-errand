@@ -58,6 +58,12 @@
    </div>
  </section>
 
+ <OrderTimeline
+   v-if="order?.timeline?.length"
+   :timeline="order.timeline"
+   :summary="order.timelineSummary"
+ />
+
  <section v-if="order.type === 'custom_errand' && order.paymentStatus === 'paid'" class="payment-proof-card">
    <div class="payment-proof-mark">✓</div>
    <div>
@@ -1144,6 +1150,7 @@
 <script setup lang="ts">
 const route = useRoute();
 import { GATEWAY_ENDPOINT_WITH_AUTH as api, GATEWAY_ENDPOINT_WITH_AUTH_FORM_DATA } from '@/api_factory/axios.config';
+import OrderTimeline from '@/components/OrderTimeline.vue';
 import StatusBadge from '@/components/ui/StatusBadge.vue';
 import UiModal from '@/components/ui/UiModal.vue';
 import UiCameraModal from '@/components/ui/CameraModal.vue';
