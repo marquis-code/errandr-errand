@@ -225,7 +225,7 @@
         @click="showCancelModal = true"
         class="flex-1 py-3 bg-red-50 text-red-600 rounded-xl text-sm font-bold hover:bg-red-100 border border-red-200 transition-all"
       >
-        Cancel Errand (Item Unavailable)
+        Store or item problem
       </button>
       <button 
         @click="showTopupModal = true"
@@ -679,6 +679,24 @@
 
  <!-- Status Update Actions -->
  <div v-if="['confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'interception_in_progress'].includes(order.status)" class="space-y-4">
+ <div v-if="order.arrivedAtStoreAt && ['confirmed', 'preparing', 'ready_for_pickup'].includes(order.status)" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex items-start gap-2.5">
+   <span class="text-base leading-none">✅</span>
+   <div>
+     <p class="text-xs font-black text-emerald-900">Checked in at the store</p>
+     <p class="text-[10px] font-semibold text-emerald-700 mt-0.5">Since {{ arrivedTimeLabel }} · show-up fee protection is active if the store cannot fulfil.</p>
+   </div>
+ </div>
+ <div v-else-if="canMarkArrival" class="rounded-xl border border-[#FFE2D2] bg-[#FFF7F1] p-3.5 space-y-2.5">
+   <div>
+     <p class="text-xs font-black text-gray-900">At the store?</p>
+     <p class="text-[10px] font-semibold text-gray-500 mt-0.5">Check in here first. If the store is closed or the item is unavailable, you may get a show-up fee.</p>
+   </div>
+   <button @click="markArrived" :disabled="markingArrival" class="w-full py-2.5 rounded-lg bg-[#FF5C1A] text-white text-xs font-black hover:brightness-110 disabled:opacity-60 flex items-center justify-center gap-2 transition-all">
+     <Loader2 v-if="markingArrival" class="w-4 h-4 animate-spin" />
+     <MapPin v-else class="w-4 h-4" />
+     {{ markingArrival ? 'Checking in…' : "I've arrived at the store" }}
+   </button>
+ </div>
  <div v-if="order.status === 'confirmed' || order.status === 'preparing' || order.status === 'ready_for_pickup'" class="animate-bounce-subtle space-y-2">
  <button @click="updateStatus('picked_up')" :disabled="updatingStatus" class="w-full py-3 bg-[#FF5C1A] text-white rounded-lg text-sm font-semibold hover:brightness-110 disabled:opacity-70 disabled:cursor-not-allowed transform active:scale-95 transition-all flex items-center justify-center gap-2 group">
  <Loader2 v-if="updatingStatus" class="w-4 h-4 animate-spin" />
@@ -1114,9 +1132,15 @@
   <div v-if="showCancelModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showCancelModal = false"></div>
     <div class="relative w-full max-w-sm bg-white rounded-lg shadow-2xl p-6">
-      <h3 class="text-lg font-black text-gray-900 mb-2">Cancel Errand</h3>
-      <p class="text-sm text-gray-500 mb-4">Why are you cancelling this errand?</p>
+      <h3 class="text-lg font-black text-gray-900 mb-2">We're sorry — what happened?</h3>
+      <p class="text-sm text-gray-500 mb-4">We'll refund the student in full. Your show-up fee is protected if you are checked in at the store.</p>
       <UiSelectInput v-model="cancelReason" :options="['Item completely unavailable', 'Student declined substitute', 'Store is closed']" class="w-full mb-4" />
+      <div v-if="order.arrivedAtStoreAt" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] font-semibold text-emerald-800">
+        You're checked in. A show-up fee will be credited to your wallet if this errand cannot be completed.
+      </div>
+      <div v-else class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold text-amber-800">
+        Check in at the store first to qualify for a show-up fee.
+      </div>
       
       <p class="text-sm text-gray-500 mb-2 font-bold">Provide Photo Proof</p>
       <div class="mb-4">
@@ -1159,7 +1183,7 @@ import PaymentReceipt from '@/components/orders/PaymentReceipt.vue';
 import MapboxMap from '@/components/ui/MapboxMap.vue';
 import { useUser } from '@/composables/modules/auth/user';
 import { useCustomToast } from "@/composables/core/useCustomToast"
-import { Phone, MessageSquare, Loader2, Camera, X, Upload, Check, AlertCircle, ArrowRight, Bell } from 'lucide-vue-next';
+import { Phone, MessageSquare, Loader2, Camera, X, Upload, Check, AlertCircle, ArrowRight, Bell, MapPin } from 'lucide-vue-next';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
 const { user } = useUser();
@@ -1678,6 +1702,30 @@ const topupAmount = ref<number | null>(null);
 const isRequestingTopup = ref(false);
 
 const showCancelModal = ref(false);
+const markingArrival = ref(false);
+const canMarkArrival = computed(() => {
+  if (!order.value || !isActiveErrander.value || order.value.arrivedAtStoreAt) return false;
+  return ['confirmed', 'preparing', 'ready_for_pickup'].includes(order.value.status);
+});
+const arrivedTimeLabel = computed(() => {
+  const raw = order.value?.arrivedAtStoreAt;
+  if (!raw) return '';
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+});
+const markArrived = async () => {
+  if (!order.value || markingArrival.value) return;
+  markingArrival.value = true;
+  try {
+    await api.post(`/orders/${order.value._id}/arrived`);
+    await loadOrder(true);
+    showToast({ title: 'Checked in', message: 'Show-up fee protection is now active.', toastType: 'success' });
+  } catch (err: any) {
+    showToast({ title: 'Could not check in', message: err.response?.data?.message || err.data?.message || 'Please try again.', toastType: 'error' });
+  } finally {
+    markingArrival.value = false;
+  }
+};
 const cancelReason = ref('');
 const isCancelling = ref(false);
 const cancellationPhotoUrl = ref('');
@@ -1705,11 +1753,18 @@ const cancelCustomErrand = async () => {
   if (!cancelReason.value || !cancellationPhotoUrl.value || !order.value) return;
   isCancelling.value = true;
   try {
-    await api.post(`/orders/${order.value._id}/custom/cancel`, {
+    const response: any = await api.post(`/orders/${order.value._id}/custom/cancel`, {
       reason: cancelReason.value,
       photoProof: cancellationPhotoUrl.value
     });
-    showToast({ title: 'Success', message: 'Errand cancelled and student refunded', toastType: 'success' });
+    const showUpFee = Number(response?.data?.showUpFee || 0);
+    showToast({
+      title: 'Errand cancelled',
+      message: showUpFee
+        ? `Student refunded in full. Your ₦${showUpFee.toLocaleString()} show-up fee has been added to your wallet.`
+        : 'Student refunded in full.',
+      toastType: 'success',
+    });
     showCancelModal.value = false;
     navigateTo('/deliveries');
   } catch (err: any) {
