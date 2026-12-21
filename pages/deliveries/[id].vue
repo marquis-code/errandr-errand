@@ -496,6 +496,16 @@
         <span class="text-sm font-bold text-emerald-800">Waiting for payment...</span>
       </div>
     </div>
+    <button
+      v-if="canRejectAcceptedOrder"
+      type="button"
+      :disabled="rejectingAcceptedOrder"
+      class="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-600 text-sm font-bold hover:bg-rose-50 disabled:opacity-50 transition-colors"
+      @click="rejectAcceptedOrder"
+    >
+      <Loader2 v-if="rejectingAcceptedOrder" class="w-4 h-4 animate-spin" />
+      {{ rejectingAcceptedOrder ? 'Rejecting…' : 'Reject Errand' }}
+    </button>
   </div>
 
   <!-- P2P Payment Confirmation -->
@@ -1168,6 +1178,7 @@ import PaymentReceipt from '@/components/orders/PaymentReceipt.vue';
 import MapboxMap from '@/components/ui/MapboxMap.vue';
 import { useUser } from '@/composables/modules/auth/user';
 import { useCustomToast } from "@/composables/core/useCustomToast"
+import { useConfirmModal } from '@/composables/core/useConfirmModal';
 import { Phone, MessageSquare, Loader2, Camera, X, Upload, Check, AlertCircle, ArrowRight, Bell, MapPin } from 'lucide-vue-next';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
@@ -1210,6 +1221,7 @@ const settleReceipt = async () => {
   } finally { settlingReceipt.value = false; }
 };
 const toast = useCustomToast();
+const { confirm } = useConfirmModal();
 
 const proposeFee = async () => {
   if (!order.value?._id || !proposedFee.value || proposingFee.value) return;
@@ -1381,6 +1393,21 @@ const isActiveErrander = computed(() => {
   }
   return isPrimaryErrander.value;
 });
+
+/*
+ * An unpaid accepted order can be released by the ninja before money moves.
+ * Once payment lands, or the customer sends a direct-transfer proof, this is
+ * deliberately not a self-service action anymore.
+ */
+const canRejectAcceptedOrder = computed(() => {
+  if (!order.value || !isActiveErrander.value) return false;
+  if (order.value.status !== 'awaiting_payment') return false;
+  if (order.value.paymentStatus === 'paid') return false;
+  if (order.value.customDetails?.proofOfPayment) return false;
+  return true;
+});
+
+const rejectingAcceptedOrder = ref(false);
 
 const canCollectStores = computed(() => {
   if (!order.value) return false;
@@ -1731,6 +1758,32 @@ const requestTopup = async () => {
     showToast({ title: 'Error', message: err.response?.data?.message || 'Failed to request top-up', toastType: 'error' });
   } finally {
     isRequestingTopup.value = false;
+  }
+};
+
+const rejectAcceptedOrder = async () => {
+  if (!order.value || rejectingAcceptedOrder.value) return;
+  const confirmed = await confirm({
+    title: 'Reject this errand?',
+    message: 'The customer has not paid yet. Rejecting returns this errand to the board for another Errand Ninja, and no charge will be made.',
+    confirmText: 'Reject Errand',
+    variant: 'warning',
+  });
+  if (!confirmed) return;
+  rejectingAcceptedOrder.value = true;
+  try {
+    const res: any = await api.put(`/orders/${order.value._id}/reject`, {});
+    if (res?.type === 'ERROR') return;
+    showToast({
+      title: 'Errand rejected',
+      message: 'The errand is back on the board for another Errand Ninja.',
+      toastType: 'success',
+    });
+    await navigateTo('/deliveries');
+  } catch (err: any) {
+    showToast({ title: 'Error', message: err.response?.data?.message || 'Failed to reject errand', toastType: 'error' });
+  } finally {
+    rejectingAcceptedOrder.value = false;
   }
 };
 
