@@ -1,101 +1,90 @@
 <template>
   <ClientOnly>
     <Teleport to="body">
-      <TransitionGroup name="toast" tag="div" class="fixed left-1/2 md:left-auto md:right-4 transform -translate-x-1/2 md:translate-x-0 z-[9999] flex flex-col gap-3 w-[calc(100%-2rem)] md:w-full max-w-md pointer-events-none" style="top: calc(env(safe-area-inset-top, 0px) + 1rem);">
+      <TransitionGroup name="toast" tag="div" class="inapp-toast-shelf" aria-live="polite">
         <div
           v-for="toast in activeToasts"
           :key="toast.id"
-          class="pointer-events-auto bg-white rounded-2xl shadow-sm border border-gray-50 overflow-hidden animate-slide-in"
+          class="inapp-toast"
+          :class="toastTone(toast.type)"
+          :style="{ '--toast-duration': `${toast.duration || 8000}ms` }"
+          :role="toast.type === 'NEW_ORDER_AVAILABLE' ? 'alert' : 'status'"
           @mouseenter="pauseDismiss(toast.id)"
           @mouseleave="resumeDismiss(toast.id)"
         >
-          <!-- Colored top bar based on type -->
-          <div
-            :class="{
-              'bg-gradient-to-r from-[#FF5C1A] to-blue-500': toast.type === 'NEW_ORDER_AVAILABLE',
-              'bg-gradient-to-r from-emerald-500 to-green-500': toast.type === 'ORDER_ACCEPTED',
-              'bg-gradient-to-r from-parentPrimary to-accent': toast.type === 'ORDER_STATUS_UPDATE',
-              'bg-gradient-to-r from-gray-700 to-gray-900': !['NEW_ORDER_AVAILABLE', 'ORDER_ACCEPTED', 'ORDER_STATUS_UPDATE'].includes(toast.type),
-            }"
-            class="h-1"
-          />
-          
-          <div class="p-4">
-            <div class="flex items-start gap-3">
-              <!-- Icon -->
+          <span class="inapp-halo" aria-hidden="true" />
+
+          <div class="inapp-main">
+            <span class="inapp-icon">
+              <component :is="toastIcon(toast.type)" :size="18" />
+            </span>
+
+            <div class="inapp-copy">
+              <p class="inapp-title">{{ toast.title }}</p>
+              <p class="inapp-body">{{ toast.body }}</p>
+
               <div
-                :class="{
-                  'bg-blue-50 text-blue-600': toast.type === 'NEW_ORDER_AVAILABLE',
-                  'bg-emerald-50 text-emerald-600': toast.type === 'ORDER_ACCEPTED',
-                  'bg-secondary text-parentPrimary': toast.type === 'ORDER_STATUS_UPDATE',
-                  'bg-gray-50 text-gray-600': !['NEW_ORDER_AVAILABLE', 'ORDER_ACCEPTED', 'ORDER_STATUS_UPDATE'].includes(toast.type),
-                }"
-                class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
+                v-if="toast.type === 'NEW_ORDER_AVAILABLE' && toast.data?.erranderShare"
+                class="inapp-earnings"
               >
-                {{ getTypeEmoji(toast.type) }}
+                <span class="inapp-earnings-value">₦{{ toast.data.erranderShare.toLocaleString() }}</span>
+                <span class="inapp-earnings-meta">
+                  {{ toast.data.itemCount || 0 }} item{{ (toast.data.itemCount || 0) !== 1 ? 's' : '' }}
+                </span>
               </div>
-              
-              <!-- Content -->
-              <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-gray-900 mb-0.5">{{ toast.title }}</h4>
-                <p class="text-sm text-gray-500 leading-relaxed">{{ toast.body }}</p>
-                
-                <!-- Earnings for new orders -->
-                <div v-if="toast.type === 'NEW_ORDER_AVAILABLE' && toast.data?.erranderShare" class="mt-2 flex items-center gap-2">
-                  <span class="text-sm font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">
-                    💰 Earn ₦{{ toast.data.erranderShare.toLocaleString() }}
-                  </span>
-                  <span class="text-[10px] text-gray-400">
-                    {{ toast.data.itemCount || 0 }} item{{ (toast.data.itemCount || 0) !== 1 ? 's' : '' }}
-                  </span>
-                </div>
-              </div>
-              
-              <!-- Close button -->
-              <button @click="dismissToast(toast.id)" class="text-gray-300 hover:text-gray-500 transition-colors flex-shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
             </div>
-            
-            <!-- Action buttons for new orders -->
-            <div v-if="toast.type === 'NEW_ORDER_AVAILABLE' && resolveOrderId(toast)" class="flex items-center gap-2 mt-3">
-              <button
-                @click="viewManifest(toast)"
-                class="flex-1 py-2.5 text-sm font-semibold text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
-              >
-                View Details
-              </button>
-              <button
-                @click="acceptOrder(toast)"
-                :disabled="toast.accepting"
-                class="flex-1 py-2.5 text-sm font-bold text-white bg-[#FF5C1A] rounded-xl hover:brightness-110 transition-all shadow-sm border border-gray-50 shadow-[#FF5C1A]/20 disabled:opacity-50"
-              >
-                {{ toast.accepting ? 'Accepting...' : '✅ Accept Order' }}
-              </button>
-            </div>
-            
-            <!-- Action button for chat updates -->
-            <div v-else-if="toast.type === 'NEW_CHAT_MESSAGE' && resolveOrderId(toast)" class="mt-3">
-              <NuxtLink
-                :to="`/deliveries/${resolveOrderId(toast)}?openChat=${toast.data?.senderId || 'true'}`"
-                @click="dismissToast(toast.id)"
-                class="block w-full py-2 text-sm font-semibold text-center text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
-              >
-                Reply to Chat 💬
-              </NuxtLink>
-            </div>
-            
-            <!-- Action button for status updates -->
-            <div v-else-if="resolveOrderId(toast)" class="mt-3">
-              <NuxtLink
-                :to="`/deliveries/${resolveOrderId(toast)}${toast.type === 'ORDER_CONFIRMED' ? '?receipt=1' : ''}`"
-                @click="dismissToast(toast.id)"
-                class="block w-full py-2 text-sm font-semibold text-center text-[#FF5C1A] bg-[#FF5C1A]/5 border border-[#FF5C1A]/10 rounded-xl hover:bg-[#FF5C1A]/10 transition-all"
-              >
-                View Order →
-              </NuxtLink>
-            </div>
+
+            <button
+              type="button"
+              class="inapp-close"
+              aria-label="Dismiss notification"
+              @click.stop="dismissToast(toast.id)"
+            >
+              <X :size="14" />
+            </button>
           </div>
+
+          <div
+            v-if="toast.type === 'NEW_ORDER_AVAILABLE' && resolveOrderId(toast)"
+            class="inapp-actions"
+          >
+            <button type="button" class="inapp-action is-secondary" @click="viewManifest(toast)">
+              View Details
+            </button>
+            <button
+              type="button"
+              class="inapp-action is-primary"
+              :disabled="toast.accepting"
+              @click="acceptOrder(toast)"
+            >
+              {{ toast.accepting ? 'Accepting…' : 'Accept Order' }}
+            </button>
+          </div>
+
+          <div
+            v-else-if="toast.type === 'NEW_CHAT_MESSAGE' && resolveOrderId(toast)"
+            class="inapp-actions"
+          >
+            <NuxtLink
+              :to="`/deliveries/${resolveOrderId(toast)}?openChat=${toast.data?.senderId || 'true'}`"
+              class="inapp-action is-secondary"
+              @click="dismissToast(toast.id)"
+            >
+              Reply to Chat
+            </NuxtLink>
+          </div>
+
+          <div v-else-if="resolveOrderId(toast)" class="inapp-actions">
+            <NuxtLink
+              :to="`/deliveries/${resolveOrderId(toast)}${toast.type === 'ORDER_CONFIRMED' ? '?receipt=1' : ''}`"
+              class="inapp-action is-secondary"
+              @click="dismissToast(toast.id)"
+            >
+              View Order
+            </NuxtLink>
+          </div>
+
+          <div class="inapp-progress" aria-hidden="true"><i /></div>
         </div>
       </TransitionGroup>
     </Teleport>
@@ -103,7 +92,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
+import { Bell, CheckCircle2, MessageSquare, Package, Truck, X } from 'lucide-vue-next'
 import { GATEWAY_ENDPOINT_WITH_AUTH as api } from '@/api_factory/axios.config'
 import { useCustomToast } from '@/composables/core/useCustomToast'
 
@@ -124,17 +114,29 @@ interface InAppToast {
   accepting?: boolean
   timer?: ReturnType<typeof setTimeout>
   createdAt?: string
+  duration?: number
 }
 
 const activeToasts = ref<InAppToast[]>([])
 const dismissTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
-const getTypeEmoji = (type: string) => {
+const toastIcon = (type: string) => {
   switch (type) {
-    case 'NEW_ORDER_AVAILABLE': return '🚀'
-    case 'ORDER_ACCEPTED': return '✅'
-    case 'ORDER_STATUS_UPDATE': return '📦'
-    default: return '🔔'
+    case 'NEW_ORDER_AVAILABLE': return Package
+    case 'ORDER_ACCEPTED': return CheckCircle2
+    case 'NEW_CHAT_MESSAGE': return MessageSquare
+    case 'ORDER_STATUS_UPDATE': return Truck
+    default: return Bell
+  }
+}
+
+const toastTone = (type: string) => {
+  switch (type) {
+    case 'NEW_ORDER_AVAILABLE': return 'is-new'
+    case 'ORDER_ACCEPTED': return 'is-success'
+    case 'ORDER_STATUS_UPDATE': return 'is-info'
+    case 'NEW_CHAT_MESSAGE': return 'is-chat'
+    default: return 'is-neutral'
   }
 }
 
@@ -167,11 +169,11 @@ const addToast = (toast: InAppToast) => {
     dismissToast(oldest.id)
   }
   
+  toast.duration = toast.type === 'NEW_ORDER_AVAILABLE' ? 15000 : 8000
   activeToasts.value.unshift(toast)
-  
+
   // Auto-dismiss after 15 seconds for new orders, 8 seconds for others
-  const duration = toast.type === 'NEW_ORDER_AVAILABLE' ? 15000 : 8000
-  const timer = setTimeout(() => dismissToast(toast.id), duration)
+  const timer = setTimeout(() => dismissToast(toast.id), toast.duration)
   dismissTimers.set(toast.id, timer)
   
   // Play notification sound
@@ -199,7 +201,7 @@ const pauseDismiss = (id: string) => {
 const resumeDismiss = (id: string) => {
   const toast = activeToasts.value.find(t => t.id === id)
   if (!toast) return
-  const duration = toast.type === 'NEW_ORDER_AVAILABLE' ? 15000 : 8000
+  const duration = toast.duration || (toast.type === 'NEW_ORDER_AVAILABLE' ? 15000 : 8000)
   const timer = setTimeout(() => dismissToast(id), duration)
   dismissTimers.set(id, timer)
 }
@@ -333,24 +335,284 @@ defineExpose({ addToast, dismissToast, activeToasts })
 </script>
 
 <style scoped>
-.animate-slide-in {
-  animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+.inapp-toast-shelf {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  left: 50%;
+  z-index: 9999999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(calc(100vw - 1.5rem), 28rem);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
-@keyframes slideIn {
-  from { opacity: 0; transform: translateX(100px) scale(0.95); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+
+.inapp-toast {
+  --toast-accent: #d8cfc5;
+  --toast-accent-rgb: 216, 207, 197;
+  position: relative;
+  pointer-events: auto;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgba(255, 255, 255, 0.07), transparent 42%),
+    linear-gradient(135deg, rgba(35, 27, 21, 0.98), rgba(17, 13, 10, 0.98));
+  box-shadow:
+    0 26px 70px -24px rgba(10, 7, 5, 0.62),
+    0 8px 22px -10px rgba(10, 7, 5, 0.35);
+  color: #fff;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  transition: border-color 0.18s ease;
 }
+
+.inapp-toast:hover {
+  border-color: rgba(255, 255, 255, 0.17);
+}
+
+.inapp-toast.is-new {
+  --toast-accent: #ffad7d;
+  --toast-accent-rgb: 255, 173, 125;
+}
+
+.inapp-toast.is-success {
+  --toast-accent: #6ee7b7;
+  --toast-accent-rgb: 110, 231, 183;
+}
+
+.inapp-toast.is-info {
+  --toast-accent: #93c5fd;
+  --toast-accent-rgb: 147, 197, 253;
+}
+
+.inapp-toast.is-chat {
+  --toast-accent: #c4b5fd;
+  --toast-accent-rgb: 196, 181, 253;
+}
+
+.inapp-halo {
+  position: absolute;
+  top: -4.75rem;
+  right: -3.25rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(var(--toast-accent-rgb), 0.28), transparent 68%);
+  pointer-events: none;
+}
+
+.inapp-main {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.95rem 0.95rem 0.85rem 1rem;
+}
+
+.inapp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(var(--toast-accent-rgb), 0.22);
+  border-radius: 0.85rem;
+  background: rgba(var(--toast-accent-rgb), 0.13);
+  color: var(--toast-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.inapp-icon :deep(svg),
+.inapp-icon > svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2.2;
+}
+
+.inapp-copy {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.05rem;
+}
+
+.inapp-title {
+  margin: 0;
+  color: #fffaf5;
+  font-size: 0.84rem;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.inapp-body {
+  margin: 0.2rem 0 0;
+  color: rgba(255, 247, 239, 0.66);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.inapp-earnings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  border-radius: 0.55rem;
+  background: rgba(110, 231, 183, 0.1);
+}
+
+.inapp-earnings-value {
+  color: #6ee7b7;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.inapp-earnings-meta {
+  color: rgba(255, 247, 239, 0.55);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.inapp-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.15rem -0.25rem 0 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.36);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.inapp-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.inapp-actions {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0.95rem 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.inapp-action {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.8rem;
+  font-size: 0.76rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+}
+
+.inapp-action.is-secondary {
+  color: #fff4e9;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.inapp-action.is-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.inapp-action.is-primary {
+  color: #1a100a;
+  border: 1px solid #ff7a3d;
+  background: #ff7a3d;
+  box-shadow: 0 10px 24px -12px rgba(255, 92, 26, 0.7);
+}
+
+.inapp-action.is-primary:hover {
+  filter: brightness(1.06);
+}
+
+.inapp-action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.inapp-progress {
+  height: 2px;
+  margin: 0 1rem 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.inapp-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(var(--toast-accent-rgb), 0.45), var(--toast-accent));
+  transform-origin: left center;
+  animation: inapp-toast-timer var(--toast-duration, 8000ms) linear forwards;
+}
+
+.inapp-toast:hover .inapp-progress i {
+  animation-play-state: paused;
+}
+
+@keyframes inapp-toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 .toast-enter-active {
-  animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 .toast-leave-active {
-  animation: slideOut 0.3s ease-in forwards;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
-@keyframes slideOut {
-  from { opacity: 1; transform: translateX(0) scale(1); }
-  to { opacity: 0; transform: translateX(100px) scale(0.95); }
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(-0.65rem) scale(0.97);
 }
+
 .toast-move {
-  transition: transform 0.3s ease;
+  transition: transform 0.22s ease;
+}
+
+@media (min-width: 768px) {
+  .inapp-toast-shelf {
+    left: auto;
+    right: 1rem;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active,
+  .toast-move {
+    transition: none;
+  }
+
+  .inapp-progress i {
+    animation: none;
+  }
 }
 </style>

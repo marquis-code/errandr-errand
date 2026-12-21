@@ -1,84 +1,116 @@
 <template>
-  <ClientOnly>
-    <Teleport to="body">
-      <div class="fixed left-1/2 transform -translate-x-1/2 z-[9999999] flex flex-col gap-3 max-w-sm w-full items-center px-4 pointer-events-none" style="top: calc(env(safe-area-inset-top, 0px) + 1rem)">
-        <TransitionGroup name="toast">
-          <div
-            v-for="toast in toasts"
-            :key="toast.id"
-            :class="[
-              'toast-base',
-              {
-                'bg-rose-500 border-rose-600 text-white': toast.type === 'error',
-                'bg-emerald-500 border-emerald-600 text-white': toast.type === 'success',
-                'bg-amber-500 border-amber-600 text-white': toast.type === 'warning',
-                'bg-blue-500 border-blue-600 text-white': toast.type === 'info'
-              }
-            ]"
-            class="w-full rounded-2xl border p-[12px] flex items-center gap-3 cursor-pointer pointer-events-auto"
-            @click="removeToast(toast.id)"
-          >
-            <div class="flex-shrink-0">
-              <div :class="[
-                'w-8 h-8 rounded-full flex items-center justify-center bg-white/20 text-white'
-              ]">
-                <CheckCircle v-if="toast.type === 'success'" :size="18" />
-                <AlertCircle v-else-if="toast.type === 'error'" :size="18" />
-                <AlertTriangle v-else-if="toast.type === 'warning'" :size="18" />
-                <Info v-else :size="18" />
-              </div>
+  <Teleport to="body">
+    <div class="toast-shelf" aria-live="polite">
+      <TransitionGroup name="toast">
+        <div
+          v-for="toast in toasts"
+          :key="toast.id"
+          class="toast-card"
+          :class="[`is-${toastTone(toast)}`, { 'has-action': !!toast.action }]"
+          :style="{ '--toast-duration': `${toast.duration || 5000}ms` }"
+          :role="toast.type === 'error' ? 'alert' : 'status'"
+          @click="handleToastClick(toast)"
+        >
+          <span class="toast-halo" aria-hidden="true" />
+
+          <div class="toast-main">
+            <span class="toast-icon">
+              <CheckCircle2 v-if="toast.type === 'success'" :size="18" />
+              <AlertCircle v-else-if="toast.type === 'error'" :size="18" />
+              <AlertTriangle v-else-if="toast.type === 'warning'" :size="18" />
+              <Bell v-else-if="toast.type === 'notification'" :size="18" />
+              <Info v-else :size="18" />
+            </span>
+
+            <div class="toast-copy">
+              <p class="toast-title">{{ titleFor(toast) }}</p>
+              <p v-if="messageFor(toast)" class="toast-message">{{ messageFor(toast) }}</p>
             </div>
-            <div class="flex-1 min-w-0">
-              <p :class="[
-                'font-medium text-sm leading-tight text-white'
-              ]">
-                {{ toast.message }}
-              </p>
-            </div>
+
+            <button
+              type="button"
+              class="toast-close"
+              aria-label="Dismiss notification"
+              @click.stop="removeToast(toast.id)"
+            >
+              <X :size="14" />
+            </button>
           </div>
-        </TransitionGroup>
-      </div>
-    </Teleport>
-  </ClientOnly>
+
+          <div class="toast-progress" aria-hidden="true"><i /></div>
+        </div>
+      </TransitionGroup>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-vue-next'
+import { CheckCircle2, AlertCircle, AlertTriangle, Bell, Info, X } from 'lucide-vue-next'
+
+type ToastType = 'success' | 'error' | 'warning' | 'info' | 'notification'
 
 interface Toast {
   id: number
   title: string
   message: string
-  type: 'success' | 'error' | 'warning' | 'info'
+  type: ToastType
   duration: number
   timeoutId?: number
+  action?: () => void
 }
 
 const toasts = ref<Toast[]>([])
 let toastCounter = 0
+const MAX_VISIBLE = 3
+
+const VALID_TONES = new Set<ToastType>(['success', 'error', 'warning', 'info', 'notification'])
+const GENERIC_TITLES = new Set(['success', 'error', 'warning', 'info', 'notice', 'saved', 'done', 'ok', 'oops', 'oops!'])
+
+const toastTone = (toast: Toast) => (VALID_TONES.has(toast?.type) ? toast.type : 'info')
+const isGenericTitle = (title: unknown) => {
+  const value = String(title || '').trim().toLowerCase()
+  return !value || GENERIC_TITLES.has(value)
+}
+const titleFor = (toast: Toast) => (isGenericTitle(toast.title) ? toast.message || '' : toast.title)
+const messageFor = (toast: Toast) => (isGenericTitle(toast.title) ? '' : toast.message || '')
+const handleToastClick = (toast: Toast) => {
+  if (toast.action) toast.action()
+  removeToast(toast.id)
+}
 
 // Create a new toast
-const showToast = (title: string, message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info', duration: number = 5000) => {
+const showToast = (
+  title: string,
+  message: string,
+  type: ToastType = 'info',
+  duration: number = 5000,
+  action?: () => void,
+) => {
   const id = toastCounter++
-  const newToast: Toast = { id, title, message, type, duration }
-  
+  const newToast: Toast = { id, title, message, type, duration, action }
+
+  if (toasts.value.length >= MAX_VISIBLE) {
+    const oldest = toasts.value.shift()
+    if (oldest?.timeoutId) clearTimeout(oldest.timeoutId)
+  }
+
   toasts.value.push(newToast)
-  
+
   // Auto-remove toast after duration
   const timeoutId = window.setTimeout(() => {
     removeToast(id)
   }, duration)
-  
+
   // Store timeout ID for cleanup
   newToast.timeoutId = timeoutId
-  
+
   return id
 }
 
 // Remove a toast by ID
 const removeToast = (id: number) => {
-  const index = toasts.value.findIndex(toast => toast.id === id)
+  const index = toasts.value.findIndex((toast) => toast.id === id)
   if (index !== -1) {
     // Clear the timeout if it exists
     if (toasts.value[index].timeoutId) {
@@ -91,36 +123,208 @@ const removeToast = (id: number) => {
 // IMPORTANT: Explicitly expose methods to parent components
 defineExpose({
   showToast,
-  removeToast
+  removeToast,
 })
 </script>
 
 <style scoped>
-/* Animations */
+.toast-shelf {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  left: 50%;
+  z-index: 9999999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(calc(100vw - 1.5rem), 27rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast-card {
+  --toast-accent: #93c5fd;
+  --toast-accent-rgb: 147, 197, 253;
+  position: relative;
+  pointer-events: auto;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgba(255, 255, 255, 0.07), transparent 42%),
+    linear-gradient(135deg, rgba(35, 27, 21, 0.98), rgba(17, 13, 10, 0.98));
+  box-shadow:
+    0 26px 70px -24px rgba(10, 7, 5, 0.62),
+    0 8px 22px -10px rgba(10, 7, 5, 0.35);
+  color: #fff;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  transition: border-color 0.18s ease;
+}
+
+.toast-card:hover {
+  border-color: rgba(255, 255, 255, 0.17);
+}
+
+.toast-card.is-success {
+  --toast-accent: #6ee7b7;
+  --toast-accent-rgb: 110, 231, 183;
+}
+
+.toast-card.is-error {
+  --toast-accent: #ff8a9b;
+  --toast-accent-rgb: 255, 138, 155;
+}
+
+.toast-card.is-warning {
+  --toast-accent: #fcd34d;
+  --toast-accent-rgb: 252, 211, 77;
+}
+
+.toast-card.is-info {
+  --toast-accent: #93c5fd;
+  --toast-accent-rgb: 147, 197, 253;
+}
+
+.toast-card.is-notification {
+  --toast-accent: #ffad7d;
+  --toast-accent-rgb: 255, 173, 125;
+}
+
+.toast-halo {
+  position: absolute;
+  top: -4.75rem;
+  right: -3.25rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(var(--toast-accent-rgb), 0.28), transparent 68%);
+  pointer-events: none;
+}
+
+.toast-main {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.95rem 0.95rem 0.85rem 1rem;
+}
+
+.toast-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(var(--toast-accent-rgb), 0.22);
+  border-radius: 0.85rem;
+  background: rgba(var(--toast-accent-rgb), 0.13);
+  color: var(--toast-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.toast-icon :deep(svg),
+.toast-icon > svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2.2;
+}
+
+.toast-copy {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.05rem;
+}
+
+.toast-title {
+  margin: 0;
+  color: #fffaf5;
+  font-size: 0.84rem;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.toast-message {
+  margin: 0.2rem 0 0;
+  color: rgba(255, 247, 239, 0.66);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.15rem -0.25rem 0 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.36);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.toast-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.toast-progress {
+  height: 2px;
+  margin: 0 1rem 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.toast-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(var(--toast-accent-rgb), 0.45), var(--toast-accent));
+  transform-origin: left center;
+  animation: toast-timer var(--toast-duration, 5000ms) linear forwards;
+}
+
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 .toast-enter-active {
-  transition: all 0.3s ease-out;
+  transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .toast-leave-active {
-  transition: all 0.3s ease-in;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.toast-enter-from {
-  transform: translateY(100%);
-  opacity: 0;
-}
-
+.toast-enter-from,
 .toast-leave-to {
-  transform: translateY(100%);
   opacity: 0;
+  transform: translateY(-0.65rem) scale(0.97);
 }
 
-.toast-base {
-  transition: all 0.2s ease-in-out;
+.toast-move {
+  transition: transform 0.22s ease;
 }
 
-.toast-base:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active,
+  .toast-move {
+    transition: none;
+  }
+
+  .toast-progress i {
+    animation: none;
+  }
 }
 </style>
