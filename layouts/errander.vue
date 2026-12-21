@@ -578,6 +578,11 @@ watch(() => route.path, () => showMobileMenu.value = false)
   font-weight: 700;
   letter-spacing: 0.01em;
 }
+
+/* The bottom tab bar is a phone control; desktop uses the sidebar. */
+@media (min-width: 1024px) {
+  .bottom-tabs { display: none; }
+}
 </style>
 
 <style scoped>
