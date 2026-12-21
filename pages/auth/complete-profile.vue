@@ -74,11 +74,12 @@ onMounted(async () => {
     const res: any = await institutions_api.list()
     const list = res?.data || []
     institutionsList.value = list
-    institutionOptions.value = list.map((inst: any) => ({
-      label: `${inst.name} (${inst.shortName || inst.city})`,
-      value: inst._id,
-      shortName: inst.shortName || inst.name
-    }))
+    institutionOptions.value = list.map((inst: any) => {
+      const name = String(inst?.name || '').trim()
+      const short = String(inst?.shortName || inst?.city || '').trim()
+      const label = !short || name.toLowerCase().includes(short.toLowerCase()) ? name : `${name} (${short})`
+      return { label, value: inst._id, shortName: inst.shortName || inst.name }
+    })
     const signupCampus = (user.value as any)?.institution
     const campusId = typeof signupCampus === 'object' ? signupCampus?._id : signupCampus
     if (campusId && !form.institution) form.institution = campusId
@@ -130,7 +131,12 @@ const handleCompleteProfile = async () => {
   try { 
     const selectedInst = institutionsList.value.find(i => i._id === form.institution)
     if (selectedInst) {
-      form.school = selectedInst.shortName || selectedInst.name
+      const canonicalSchools: Record<string, string> = {
+        unilag: 'University Of Lagos - Akoka',
+        cmul: 'College of Medicine University of Lagos - CMUL',
+        yabatech: 'Yaba College of Technology - YabaTech',
+      }
+      form.school = canonicalSchools[selectedInst.slug] || selectedInst.shortName || selectedInst.name
     }
 
     // 1. Update user profile details

@@ -507,9 +507,9 @@ const isSchoolDropdownOpen = ref(false)
 const schoolSearchQuery = ref('')
 
 const universities = [
-  "UNILAG (University of Lagos)",
-  "CMUL (College of Medicine, University of Lagos)",
-  "YABATECH (Yaba College of Technology)",
+  "University Of Lagos - Akoka",
+  "College of Medicine University of Lagos - CMUL",
+  "Yaba College of Technology - YabaTech",
   "LASU (Lagos State University)",
   "LASUSTECH (Lagos State University of Science and Technology)",
   "LASUED (Lagos State University of Education)",
